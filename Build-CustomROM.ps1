@@ -215,6 +215,47 @@ function Test-KickChecksum([byte[]]$Bytes) {
     return ($sum -eq $max)
 }
 
+function Show-RomPreparationHelp {
+    Write-Host ""
+    Write-Host 'No supported source ROMs are available yet.' -ForegroundColor Yellow
+    Write-Host 'How to build your first custom 1 MiB Kickstart ROM:'
+    Write-Host '  1. Use an original, legally obtained 512 KiB Kickstart 3.2.x image.'
+    Write-Host '     For AmigaOS 3.2.3, extract the ROM for your Amiga model from'
+    Write-Host '     your licensed Hyperion update archive (e.g. A1200.47.115.rom).'
+    Write-Host '     Alternatively, use a permitted dump of your original ROM.'
+    Write-Host '     The file must be decoded, unswapped and exactly 524288 bytes.'
+    Write-Host "  2. Copy that ROM into:"
+    Write-Host "     $romDir"
+    Write-Host "  3. Optionally put ROM-compatible libraries and devices into:"
+    Write-Host "     $extraDir"
+    Write-Host '     Leave this folder empty for the first boot test.'
+    Write-Host '  4. Run the builder again and select the ROM by number:'
+    Write-Host ('     & "' + $PSCommandPath + '"')
+    Write-Host "  5. Test the resulting 1 MiB ROM from $outputDir in WinUAE."
+    Write-Host ''
+    Write-Host 'No ROM images are supplied or downloaded by this project.'
+}
+
+# Normal runs perform dependency setup even if the ROM directory is empty.
+# -ListOnly deliberately does not install, update or execute Capitoline.
+if (-not $ListOnly) {
+    $capRoot = Get-CapRoot $capDir
+    if (-not $capRoot -or $UpdateCapitoline) {
+        $capRoot = Install-Capitoline
+    }
+    $capExe = Join-Path $capRoot 'CapCLI.exe'
+    $scan = Join-Path $capRoot 'Components\BinaryChunks\1Mb_Scantable.3.2.bin'
+    $header = Join-Path $capRoot 'Components\BinaryChunks\ROMHeader_E0'
+    if (-not (Test-Path -LiteralPath $header -PathType Leaf)) { $header += '.bin' }
+    foreach ($path in @($capExe, $scan, $header)) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Required Capitoline component missing: $path. Install a recent complete release."
+        }
+    }
+    Write-Host "Using Capitoline at $capRoot"
+    Write-Host 'Python and the GitHub builder are not needed for this build.'
+}
+
 # List all candidate ROM files, including unsupported sizes and versions.
 $files = @(Get-ChildItem -LiteralPath $romDir -File -Recurse |
     Where-Object { $_.Extension -in @('.rom','.bin','.kick','.a1200','.a600','.a500','.a4000') -or
@@ -229,10 +270,15 @@ for ($i = 0; $i -lt $roms.Count; $i++) {
     Write-Host ('{0,3}. {1} | {2} KiB | {3} | {4}' -f
         ($i+1), $relative, ($r.File.Length / 1024), $r.Version, $state)
 }
-if ($ListOnly) { return }
-if ($roms.Count -eq 0 -and -not $Rom) {
-    throw "No ROMs found. Copy your original A1200 3.2.x ROM to $romDir and run again."
+if (-not $Rom -and @($roms | Where-Object { $_.Supported }).Count -eq 0) {
+    if (-not $ListOnly) {
+        Write-Host ''
+        Write-Host 'Initial setup is complete. Capitoline is ready.' -ForegroundColor Green
+    }
+    Show-RomPreparationHelp
+    return
 }
+if ($ListOnly) { return }
 if ($Rom) {
     $path = if ([IO.Path]::IsPathRooted($Rom)) { $Rom } else { Join-Path $romDir $Rom }
     $selected = Get-RomInfo (Get-Item -LiteralPath $path)
@@ -247,22 +293,6 @@ if (-not (Test-KickChecksum $sourceBytes)) {
     throw 'Source ROM checksum failed. Supply an unmodified, decoded and unswapped ROM.'
 }
 Write-Host "Selected $($selected.File.FullName) (Kickstart $($selected.Version))"
-
-$capRoot = Get-CapRoot $capDir
-if (-not $capRoot -or $UpdateCapitoline) {
-    $capRoot = Install-Capitoline
-}
-$capExe = Join-Path $capRoot 'CapCLI.exe'
-$scan = Join-Path $capRoot 'Components\BinaryChunks\1Mb_Scantable.3.2.bin'
-$header = Join-Path $capRoot 'Components\BinaryChunks\ROMHeader_E0'
-if (-not (Test-Path -LiteralPath $header -PathType Leaf)) { $header += '.bin' }
-foreach ($path in @($capExe, $scan, $header)) {
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw "Required Capitoline component missing: $path. Install a recent complete release."
-    }
-}
-Write-Host "Using Capitoline at $capRoot"
-Write-Host 'Python and the GitHub builder are not needed for this build.'
 
 $modules = @(Get-ChildItem -LiteralPath $extraDir -File |
     Sort-Object -Property Name)

@@ -22,7 +22,9 @@ git clone https://github.com/m0ivq/AmigaCustomROMBuilder.git
 cd AmigaCustomROMBuilder
 ```
 
-Put your source ROM(s) in the `ROMs` directory.
+On a fresh clone, run the script once even if you do not have source ROMs in place yet. It installs Capitoline, creates the workspace folders, shows how to prepare a source ROM and exits normally if there is no supported ROM. `-ListOnly` is the exception and never installs Capitoline.
+
+Put your source ROM(s) in the `ROMs` directory when ready.
 
 ```text
 AmigaCustomROMBuilder\
