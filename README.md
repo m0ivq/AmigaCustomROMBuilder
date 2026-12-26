@@ -1,0 +1,80 @@
+# Amiga Custom ROM Builder
+
+A standalone Windows PowerShell tool for building custom 1 MiB Amiga Kickstart ROMs with Capitoline. Designed for the A1200 and WinUAE/PiStorm testing.
+
+> **Development status:** Initial, experimental implementation. The automated Windows build and download discovery have not yet been tested end-to-end. Test every ROM in WinUAE before using it on real hardware.
+
+## Requirements
+
+- Windows PowerShell 5.1 or later, or PowerShell 7 on Windows.
+- A legally obtained, unmodified, decoded 512 KiB Kickstart 3.2.x ROM.
+- [Capitoline](http://capitoline.twocatsblack.com/), release 2025.04.05 or later for Kickstart 3.2.3 support.
+- Optional ROM-compatible additional modules.
+
+No Python, Git or Linux is needed to run the builder.
+
+## Getting started
+
+Copy `Build-CustomROM.ps1` into `C:\AmigaTools` and put your source ROM(s) in the `ROMs` directory.
+
+```text
+C:\AmigaTools\
+├── Build-CustomROM.ps1
+├── Capitoline\
+├── Downloads\
+├── ROMs\
+├── CustomROM-Additional\
+└── CustomROM-Output\
+```
+
+The builder creates the working folders as needed. Put only ROM-compatible components in `CustomROM-Additional`. Leave it empty for an initial boot test.
+
+From PowerShell:
+
+```powershell
+cd C:\AmigaTools
+.\Build-CustomROM.ps1
+```
+
+Choose the original Kickstart image by its number in the menu. The builder checks the source version and checksum, rebuilds a fresh F8 bank, applies the replacement scan-table patch, and creates the E0 bank containing your additional components.
+
+## Command-line options
+
+```powershell
+# List available ROMs without building
+.\Build-CustomROM.ps1 -ListOnly
+
+# Select a specific ROM without the numbered prompt
+.\Build-CustomROM.ps1 -Rom A1200.47.115.rom
+
+# Install from a local copy of the Capitoline ZIP
+.\Build-CustomROM.ps1 -CapitolineZip "C:\Downloads\Capitoline.zip"
+
+# Update an existing Capitoline installation
+.\Build-CustomROM.ps1 -UpdateCapitoline
+
+# Optional alternate root directory
+.\Build-CustomROM.ps1 -Root "D:\AmigaTools"
+```
+
+When Capitoline is missing the script attempts to discover ZIP downloads on the official download page. That site uses plain HTTP. Inspect the archive source before approving installation, and use `-ExpectedSha256` with an independently trusted hash if available. A direct download URL may also be provided using `-CapitolineUrl`. If download discovery fails, use the local ZIP option.
+
+## ROM layout and output
+
+Each successful build creates timestamped files under `CustomROM-Output`:
+
+| Output | Size | Purpose |
+| --- | --- | --- |
+| `*.F8.rom` | 512 KiB | Boot bank at `$F80000` |
+| `*.E0.rom` | 512 KiB | Extended bank at `$E00000` |
+| `*.rom` | 1 MiB | Combined F8 + E0 ROM in unswapped byte order |
+
+These are bank images, not the high/low interleaved files for programming physical A1200 ROM chips. The builder also retains the generated Capitoline CLI commands, build logs and input record.
+
+The scan-table routine is intended for Kickstart 3.2.x (47.96, 47.102, 47.111 and 47.115). Other ROM layouts require different patches. Capitoline must recognize the source and its module relocation data.
+
+## Credits and distribution
+
+Uses Capitoline's documented extended-ROM build approach, with the scan-table method described in the [Capitoline-related technical notes](https://github.com/pulchart/amigaos-kickstart-builder/blob/master/docs/kickstart-scantable.md).
+
+No Kickstart ROMs, Workbench libraries, third-party modules or Capitoline executables are distributed in this repository. Users must supply their own legally obtained source files. Do not commit copyrighted ROMs or generated ROM images.
