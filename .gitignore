@@ -1,0 +1,18 @@
+# User-supplied AmigaOS files, extracted tools and build artifacts
+/ROMs/
+/CustomROM-Additional/
+/CustomROM-Output/
+/Capitoline/
+/Capitoline-backup-*/
+/Downloads/
+*.rom
+*.bin
+*.adf
+*.hdf
+*.lha
+*.lzh
+*.zip
+*.F8
+*.E0
+*.rtb
+*.log
