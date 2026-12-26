@@ -2,14 +2,15 @@
 
 ## Capitoline
 
-This project is an independent PowerShell front end to Capitoline (CapCLI), not an official Capitoline product.
+This project is an independent PowerShell front end to Capitoline (CapCLI), not an official Capitoline product. Capitoline is developed by the author who identifies as **Mikeywikey** on the official website.
 
 - Official website: http://capitoline.twocatsblack.com/
 - Official download page: http://capitoline.twocatsblack.com/index.php/download/
+- Pinned release: [2025.04.05](<http://capitoline.twocatsblack.com/wp-content/uploads/2025/04/Capitoline.Release.2025.04.05.zip>), v2.00 with Hyperion 3.2.3 definitions.
 - CLI documentation: http://capitoline.twocatsblack.com/index.php/capcli/
 - Role: ROM component assembly, relocation, patching and checksum generation.
 
-**Licence review pending:** The exact Capitoline licence, copyright notice and any attribution or distribution requirements have not yet been verified. No claim is made that Capitoline is open-source, public-domain or freely redistributable.
+**Licence review pending:** The official site credits the author and states that no ROMs are included, but the supplied home and download page text does not specify a software licence grant. The exact Capitoline licence, copyright notice for the software, and any attribution or distribution requirements have not yet been verified. No claim is made that Capitoline is open-source, public-domain or freely redistributable.
 
 The dependency is obtained from its publisher or supplied locally by the user and installed into the ignored `Capitoline/` directory; it is not bundled or redistributed by this repository. The installer retains original notices and prompts the user to review the applicable terms. Users must comply with the publisher's actual terms. If they do not permit this workflow, do not proceed.
 

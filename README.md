@@ -2,13 +2,13 @@
 
 A standalone Windows PowerShell tool for building custom 1 MiB Amiga Kickstart ROMs with Capitoline. Designed for the A1200 and WinUAE/PiStorm testing.
 
-> **Development status:** Initial, experimental implementation. The automated Windows build and download discovery have not yet been tested end-to-end. Test every ROM in WinUAE before using it on real hardware.
+> **Development status:** Initial, experimental implementation. The automated Windows build and dependency installation have not yet been tested end-to-end. Test every ROM in WinUAE before using it on real hardware.
 
 ## Requirements
 
 - Windows PowerShell 5.1 or later, or PowerShell 7 on Windows.
 - A legally obtained, unmodified, decoded 512 KiB Kickstart 3.2.x ROM.
-- [Capitoline](http://capitoline.twocatsblack.com/), release 2025.04.05 or later for Kickstart 3.2.3 support.
+- [Capitoline](http://capitoline.twocatsblack.com/), [release 2025.04.05](<http://capitoline.twocatsblack.com/wp-content/uploads/2025/04/Capitoline.Release.2025.04.05.zip>), or a newer compatible release, for Kickstart 3.2.3 support.
 - Optional ROM-compatible additional modules.
 
 No Python, Git or Linux is needed to run the builder.
@@ -63,7 +63,7 @@ Choose the original Kickstart image by its number in the menu. The builder check
 .\Build-CustomROM.ps1 -Root "D:\AmigaTools"
 ```
 
-When Capitoline is missing the script attempts to discover ZIP downloads on the official download page. That site uses plain HTTP. Inspect the archive source before approving installation, and use `-ExpectedSha256` with an independently trusted hash if available. A direct download URL may also be provided using `-CapitolineUrl`. If download discovery fails, use the local ZIP option. The installer lists any obvious licence notice files in the extracted release and asks you to review the applicable terms before proceeding. Capitoline and its original notices are retained in the local installation.
+When Capitoline is missing, the script downloads the official April 2025 release (2025.04.05) directly. This version includes the Hyperion 3.2.3 ROM and component definitions. The executable version is still 2.00, so the executable version alone cannot distinguish January 2025 from April 2025. If using the older release, run `-UpdateCapitoline`. The publisher notes that updating the `Capitoline Hashes` directory from the April archive also works. The official download uses plain HTTP. Inspect the archive source before approving installation, and use `-ExpectedSha256` with an independently trusted hash if available. A direct download URL may also be provided using `-CapitolineUrl`. If the download fails, use the local ZIP option. The installer lists any obvious licence notice files in the extracted release and asks you to review the applicable terms before proceeding. Capitoline and its original notices are retained in the local installation.
 
 ## ROM layout and output
 

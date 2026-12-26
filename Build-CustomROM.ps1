@@ -6,7 +6,8 @@
   Default root: the folder containing this script (the cloned repository).
   No Python, Git or Linux needed to run the builder.
   The first run installs Capitoline if missing. Its official download page is
-  HTTP-only; inspect and approve the archive before extracting/running it.
+  HTTP-only; the default download is the pinned release 2025.04.05.
+  Inspect and approve the archive before extracting/running it.
   Use -CapitolineZip for an archive obtained separately or -CapitolineUrl
   for its direct archive URL. -ExpectedSha256 checks a trusted published hash.
   Use -UpdateCapitoline to replace an older installation (retains a backup).
@@ -41,6 +42,7 @@ $extraDir = Join-Path $Root 'CustomROM-Additional'
 $outputDir = Join-Path $Root 'CustomROM-Output'
 $downloadDir = Join-Path $Root 'Downloads'
 $officialPage = [uri]'http://capitoline.twocatsblack.com/index.php/download/'
+$defaultCapitolineUrl = [uri]'http://capitoline.twocatsblack.com/wp-content/uploads/2025/04/Capitoline.Release.2025.04.05.zip'
 $bankSize = 524288
 $versions = @{
     '47.96' = '3.2'
@@ -97,36 +99,6 @@ function Select-Number([int]$Count, [string]$Prompt) {
     }
 }
 
-function Get-OfficialZipUrl {
-    Write-Host "Checking official download page: $officialPage"
-    try {
-        $page = Invoke-WebRequest -UseBasicParsing -Uri $officialPage -TimeoutSec 30
-        $links = @(foreach ($link in $page.Links) {
-            if ($link.href) {
-                try {
-                    $uri = [uri]::new($officialPage, [string]$link.href)
-                    if ($uri.Scheme -in @('http','https') -and
-                        $uri.Host -eq $officialPage.Host -and
-                        $uri.AbsolutePath -match '\.zip$') {
-                        $uri.AbsoluteUri
-                    }
-                } catch { }
-            }
-        })
-        $links = @($links | Sort-Object -Unique)
-        if ($links.Count -gt 0) {
-            Write-Host 'Available ZIP archives (select a Windows release dated 2025.04.05 or newer):'
-            for ($i = 0; $i -lt $links.Count; $i++) {
-                Write-Host ("  {0}. {1}" -f ($i+1), $links[$i])
-            }
-            return [uri]($links[(Select-Number $links.Count 'Select Capitoline archive')])
-        }
-        Write-Warning 'No direct same-site ZIP link found.'
-    }
-    catch { Write-Warning "Could not read the official download page: $_" }
-    throw "Download Capitoline from $officialPage and rerun with -CapitolineZip <path> or -CapitolineUrl <direct-ZIP-URL>."
-}
-
 function Install-Capitoline {
     New-Item -ItemType Directory -Path $downloadDir -Force | Out-Null
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -135,7 +107,7 @@ function Install-Capitoline {
     }
     else {
         $uri = $CapitolineUrl
-        if (-not $uri) { $uri = Get-OfficialZipUrl }
+        if (-not $uri) { $uri = $defaultCapitolineUrl }
         if (-not $uri.IsAbsoluteUri -or $uri.Scheme -notin @('http','https')) {
             throw 'Supply an absolute HTTP or HTTPS download URL.'
         }
