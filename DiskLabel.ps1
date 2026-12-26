@@ -77,15 +77,16 @@ function Set-KickstartDiskLabel([byte[]]$Bank, [string]$Text) {
     # Each line is independently centred. One baseline at 126; for two
     # lines use 121 and 130, preserving the original label geometry.
     # Pen 4 is dark blue; restore pen 7 before replaying MOVEM.
-    $codeLength = 30 + 36 * $lines.Count
+    $codeLength = 30 + 60 * $lines.Count
     $textAddress = $base + $pad + $codeLength
     $body = '43ED004270044EAEFEAA'
     for ($n = 0; $n -lt $lines.Count; $n++) {
         $line = $lines[$n]
-        $x = 477 - 4 * $line.Length
         $y = if ($lines.Count -eq 1) { 126 } else { 121 + 9 * $n }
-        # Move, then Text with the absolute pointer to the line's ASCII bytes.
-        $body += '43ED0042203C{0:X8}223C{1:X8}4EAEFF1041F9{2:X8}43ED0042{3:X4}4EAEFFC4' -f $x, $y, $textAddress, (0x7000 + $line.Length)
+        # graphics.library/TextLength measures the current font in pixels.
+        # Sign-extend its WORD result, halve the width, and subtract from
+        # label centre x477. Reload the text pointer after Move.
+        $body += '41F9{0:X8}43ED0042{1:X4}4EAEFFCA48C0E288223C000001DD92802001223C{2:X8}43ED00424EAEFF1041F9{0:X8}43ED0042{1:X4}4EAEFFC4' -f $textAddress, (0x7000 + $line.Length), $y
         $textAddress += $line.Length
     }
     $body += '43ED004270074EAEFEAA4CB900FF{0:X8}4E75' -f $table
