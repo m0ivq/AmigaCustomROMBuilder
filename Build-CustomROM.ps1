@@ -3,7 +3,8 @@
 .SYNOPSIS
   Build an extended 1 MiB Amiga Kickstart ROM from a legal 512 KiB 3.2.x ROM.
 .DESCRIPTION
-  Default root: C:\AmigaTools. No Python, Git or Linux needed.
+  Default root: the folder containing this script (the cloned repository).
+  No Python, Git or Linux needed to run the builder.
   The first run installs Capitoline if missing. Its official download page is
   HTTP-only; inspect and approve the archive before extracting/running it.
   Use -CapitolineZip for an archive obtained separately or -CapitolineUrl
@@ -21,7 +22,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Root = 'C:\AmigaTools',
+    [string]$Root = $PSScriptRoot,
     [string]$Rom,
     [string]$CapitolineZip,
     [uri]$CapitolineUrl,
@@ -30,6 +31,9 @@ param(
     [switch]$ListOnly
 )
 $ErrorActionPreference = 'Stop'
+if (-not [IO.Path]::IsPathRooted($Root)) {
+    $Root = Join-Path (Get-Location).Path $Root
+}
 $Root = [IO.Path]::GetFullPath($Root)
 $capDir = Join-Path $Root 'Capitoline'
 $romDir = Join-Path $Root 'ROMs'
@@ -163,6 +167,33 @@ function Install-Capitoline {
     if (-not $newRoot) { throw "No Windows CapCLI.exe was found in the extracted archive: $stage" }
     if (-not (Test-Path -LiteralPath (Join-Path $newRoot 'Components\BinaryChunks\1Mb_Scantable.3.2.bin') -PathType Leaf)) {
         throw 'The downloaded archive lacks the required 3.2 scan-table component.'
+    }
+    # Preserve and display the publisher's original licence notices.
+    $noticeFiles = @(Get-ChildItem -LiteralPath $newRoot -File |
+        Where-Object { $_.Name -match '^(licen[cs]e|copying|eula|copyright|notice|terms)([._ -].*)?$' })
+    foreach ($docsName in @('Docs', 'Documentation')) {
+        $docsDir = Join-Path $newRoot $docsName
+        if (Test-Path -LiteralPath $docsDir -PathType Container) {
+            $noticeFiles += @(Get-ChildItem -LiteralPath $docsDir -File |
+                Where-Object { $_.Name -match '^(licen[cs]e|copying|eula|copyright|notice|terms)([._ -].*)?$' })
+        }
+    }
+    if ($noticeFiles.Count -eq 0) {
+        Write-Warning 'No obvious licence file was found. Check the official publisher site and bundled documentation.'
+    } else {
+        Write-Host 'Publisher licence and notice files:'
+        foreach ($notice in $noticeFiles) {
+            Write-Host "--- $($notice.FullName) ---"
+            if ($notice.Extension -in @('', '.txt', '.md') -and $notice.Length -le 131072) {
+                Get-Content -LiteralPath $notice.FullName | Out-Host
+            } else {
+                Write-Host 'Review this file separately in an appropriate viewer.'
+            }
+        }
+    }
+    Write-Host "Official Capitoline website: $officialPage"
+    if ((Read-Host 'After reviewing the applicable Capitoline terms, type REVIEWED to continue') -cne 'REVIEWED') {
+        throw 'Installation cancelled before adopting the extracted files.'
     }
     # Rename existing installation rather than delete it.
     $backup = $null

@@ -15,10 +15,17 @@ No Python, Git or Linux is needed to run the builder.
 
 ## Getting started
 
-Copy `Build-CustomROM.ps1` into `C:\AmigaTools` and put your source ROM(s) in the `ROMs` directory.
+Clone the repository into any directory. The script uses the directory containing `Build-CustomROM.ps1` as its workspace, regardless of where you launch it from. No separate `C:\AmigaTools` installation is required.
+
+```powershell
+git clone https://github.com/m0ivq/AmigaCustomROMBuilder.git
+cd AmigaCustomROMBuilder
+```
+
+Put your source ROM(s) in the `ROMs` directory.
 
 ```text
-C:\AmigaTools\
+AmigaCustomROMBuilder\
 ├── Build-CustomROM.ps1
 ├── Capitoline\
 ├── Downloads\
@@ -27,12 +34,11 @@ C:\AmigaTools\
 └── CustomROM-Output\
 ```
 
-The builder creates the working folders as needed. Put only ROM-compatible components in `CustomROM-Additional`. Leave it empty for an initial boot test.
+The builder creates the working folders as needed and installs Capitoline into the local `Capitoline` directory. All five local working directories and any Capitoline backups are ignored by Git. Put only ROM-compatible components in `CustomROM-Additional`. Leave it empty for an initial boot test.
 
-From PowerShell:
+From the cloned repository:
 
 ```powershell
-cd C:\AmigaTools
 .\Build-CustomROM.ps1
 ```
 
@@ -57,7 +63,7 @@ Choose the original Kickstart image by its number in the menu. The builder check
 .\Build-CustomROM.ps1 -Root "D:\AmigaTools"
 ```
 
-When Capitoline is missing the script attempts to discover ZIP downloads on the official download page. That site uses plain HTTP. Inspect the archive source before approving installation, and use `-ExpectedSha256` with an independently trusted hash if available. A direct download URL may also be provided using `-CapitolineUrl`. If download discovery fails, use the local ZIP option.
+When Capitoline is missing the script attempts to discover ZIP downloads on the official download page. That site uses plain HTTP. Inspect the archive source before approving installation, and use `-ExpectedSha256` with an independently trusted hash if available. A direct download URL may also be provided using `-CapitolineUrl`. If download discovery fails, use the local ZIP option. The installer lists any obvious licence notice files in the extracted release and asks you to review the applicable terms before proceeding. Capitoline and its original notices are retained in the local installation.
 
 ## ROM layout and output
 
@@ -78,3 +84,5 @@ The scan-table routine is intended for Kickstart 3.2.x (47.96, 47.102, 47.111 an
 Uses Capitoline's documented extended-ROM build approach, with the scan-table method described in the [Capitoline-related technical notes](https://github.com/pulchart/amigaos-kickstart-builder/blob/master/docs/kickstart-scantable.md).
 
 No Kickstart ROMs, Workbench libraries, third-party modules or Capitoline executables are distributed in this repository. Users must supply their own legally obtained source files. Do not commit copyrighted ROMs or generated ROM images.
+
+See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency attribution, licence review status and redistribution boundaries. A licence for the builder's own source code has not yet been selected.

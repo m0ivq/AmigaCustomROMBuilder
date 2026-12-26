@@ -1,18 +1,32 @@
-# User-supplied AmigaOS files, extracted tools and build artifacts
+# Local working directories (never tracked, even for extensionless modules)
 /ROMs/
 /CustomROM-Additional/
 /CustomROM-Output/
 /Capitoline/
 /Capitoline-backup-*/
 /Downloads/
-*.rom
-*.bin
-*.adf
-*.hdf
-*.lha
-*.lzh
-*.zip
-*.F8
-*.E0
-*.rtb
-*.log
+
+# Extra protection against accidentally staging ROMs, third-party modules,
+# disk images, executables, archives and build logs elsewhere in the repository
+*.[rR][oO][mM]
+*.[bB][iI][nN]
+*.[aA][dD][fF]
+*.[hH][dD][fF]
+*.[kK][iI][cC][kK]
+*.[aA]1200
+*.[aA]600
+*.[aA]500
+*.[aA]4000
+*.[fF]8
+*.[eE]0
+*.[rR][tT][bB]
+*.[lL][iI][bB][rR][aA][rR][yY]
+*.[dD][eE][vV][iI][cC][eE]
+*.[hH][aA][nN][dD][lL][eE][rR]
+*.[eE][xX][eE]
+*.[dD][lL][lL]
+*.[lL][hH][aA]
+*.[lL][zZ][hH]
+*.[zZ][iI][pP]
+*.7[zZ]
+*.[lL][oO][gG]
