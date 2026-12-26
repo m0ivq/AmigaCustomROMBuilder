@@ -75,9 +75,9 @@ Each successful build creates timestamped files under `CustomROM-Output`:
 | --- | --- | --- |
 | `*.F8.rom` | 512 KiB | Boot bank at `$F80000` |
 | `*.E0.rom` | 512 KiB | Extended bank at `$E00000` |
-| `*.rom` | 1 MiB | Combined F8 + E0 ROM in unswapped byte order |
+| `*.rom` | 1 MiB | Combined E0 + F8 ROM in unswapped WinUAE byte order |
 
-These are bank images, not the high/low interleaved files for programming physical A1200 ROM chips. The builder also retains the generated Capitoline CLI commands, build logs and input record.
+The combined ROM places E0 at file offset `0x00000` and F8 at file offset `0x80000`, matching WinUAE's [ROM loader](https://github.com/tonioni/WinUAE/blob/master/memory.cpp) for unrecognised 1 MiB images. The two split bank images remain unchanged. These are bank images, not the high/low interleaved files for programming physical A1200 ROM chips. PiStorm/Emu68 compatibility still requires validation. The builder also retains the generated Capitoline CLI commands, build logs and input record.
 
 The scan-table routine is intended for Kickstart 3.2.x (47.96, 47.102, 47.111 and 47.115). Other ROM layouts require different patches. Capitoline must recognize the source and its module relocation data.
 

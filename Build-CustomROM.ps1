@@ -398,10 +398,11 @@ for ($i = 12; $i -lt 16; $i++) {
     if ($boot[$i] -ne $sourceBytes[$i]) { throw 'F8 ROM version changed unexpectedly.' }
 }
 
-# F8 first, E0 second; unmodified byte order, emulator/PiStorm format.
+# WinUAE expects an unknown 1 MiB ROM to contain E0 first and F8 second.
+# The boot bank is read from file offset 0x80000, the E0 bank from offset 0.
 [byte[]]$merged = New-Object byte[] ($bankSize * 2)
-[Array]::Copy($boot, 0, $merged, 0, $bankSize)
-[Array]::Copy($ext, 0, $merged, $bankSize, $bankSize)
+[Array]::Copy($ext, 0, $merged, 0, $bankSize)
+[Array]::Copy($boot, 0, $merged, $bankSize, $bankSize)
 
 # Publish a uniquely named set so a successful earlier build is never overwritten.
 $outStem = Join-Path $outputDir "$baseName-$stamp"
@@ -411,7 +412,7 @@ $outStem = Join-Path $outputDir "$baseName-$stamp"
 Write-Host "`nBuild complete (both bank checksums verified):" -ForegroundColor Green
 Write-Host "  $outStem.F8.rom  (512 KiB boot bank)"
 Write-Host "  $outStem.E0.rom  (512 KiB extended bank)"
-Write-Host "  $outStem.rom     (1 MiB combined)"
+Write-Host "  $outStem.rom     (1 MiB combined, E0 then F8)"
 Write-Host "  Build log: $logFile"
 Remove-Item -LiteralPath $sourceStage, $extraStage -Recurse -Force
 Write-Host 'Test the combined image in WinUAE before deploying it to real hardware.'
