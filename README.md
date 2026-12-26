@@ -2,7 +2,7 @@
 
 A standalone Windows PowerShell tool for building custom 1 MiB Amiga Kickstart ROMs with Capitoline. Designed for the A1200 and WinUAE/PiStorm testing.
 
-> **Development status:** Initial, experimental implementation. The automated Windows build and dependency installation have not yet been tested end-to-end. Test every ROM in WinUAE before using it on real hardware.
+> **Development status:** Experimental implementation. The Windows ROM build and extended-bank diagnostic have been successfully tested with Kickstart 3.2.3 in WinUAE. Test every ROM in WinUAE before using it on real hardware.
 
 ## Requirements
 
@@ -45,6 +45,10 @@ From the cloned repository:
 ```
 
 Choose the original Kickstart image by its number in the menu. The builder checks the source version and checksum, rebuilds a fresh F8 bank, applies the replacement scan-table patch, and creates the E0 bank containing your additional components.
+
+## Optional extended-bank diagnostic
+
+The [Diagnostics folder](Diagnostics/README.md) contains a ready-to-use resident module that waits for approximately 12 seconds at PAL refresh, displays cyan and magenta stripes and intentionally halts. It verifies that code in the extended E0 bank is executed without requiring Workbench or a boot disk. It is never included automatically; copy it into `CustomROM-Additional` only for testing and remove it before building a normal ROM.
 
 ## Command-line options
 
