@@ -63,6 +63,18 @@ The original USB-only E0 assembly was verified separately; the Windows helper an
 
 The [Diagnostics folder](Diagnostics/README.md) contains a ready-to-use resident module that waits for approximately 12 seconds at PAL refresh, displays cyan and magenta stripes and intentionally halts. It verifies that code in the extended E0 bank is executed without requiring Workbench or a boot disk. It is never included automatically; copy it into `CustomROM-Additional` only for testing and remove it before building a normal ROM.
 
+## Optional personalised boot text
+
+```powershell
+.\Build-CustomROM.ps1 -BootText "Simon M0IVQ"
+```
+
+Adds a blank line and a centred personal signature underneath the original Kickstart credits. The original Boing Ball, floppy animation, version and copyright remain intact. Text must be 1–30 printable ASCII characters. Omit the option for the normal unmodified boot screen.
+
+The patch runs **after** Capitoline has built and relocated the two banks. It finds the supported `strap` renderer and checks its instruction and geometry signatures, expands both display bitmaps, adds the text in unused F8 space, and recalculates the F8 checksum. It does not consume E0 space or change the original source ROM. Output contains the personalised F8 and combined images; E0 is unchanged.
+
+The equivalent patch has been successfully tested in WinUAE on A1200 Kickstart 3.2 (47.96). The new PowerShell integration and later Kickstart versions (including 3.2.3) still require testing. If the renderer differs or there is insufficient F8 padding, the optional patch fails safely rather than modifying an unknown layout. Re-run without `-BootText` in that case. The repository does not contain the original or patched copyrighted ROMs.
+
 ## Command-line options
 
 ```powershell

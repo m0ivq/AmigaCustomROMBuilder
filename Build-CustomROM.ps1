@@ -12,6 +12,7 @@
   for its direct archive URL. -ExpectedSha256 checks a trusted published hash.
   Use -UpdateCapitoline to replace an older installation (retains a backup).
   Run -ListOnly to list ROMs without installing anything.
+  Use -BootText to optionally add a personalised line below the boot credits.
   Only known 3.2.x Kickstart headers are accepted; Capitoline must know the
   actual source ROM and component relocations.
 .EXAMPLE
@@ -28,6 +29,7 @@ param(
     [string]$CapitolineZip,
     [uri]$CapitolineUrl,
     [string]$ExpectedSha256,
+    [string]$BootText,
     [switch]$UpdateCapitoline,
     [switch]$ListOnly
 )
@@ -412,6 +414,15 @@ if (-not (Test-KickChecksum $ext)) { throw 'E0 bank checksum failed.' }
 # Verify the F8 version field still matches the selected source.
 for ($i = 12; $i -lt 16; $i++) {
     if ($boot[$i] -ne $sourceBytes[$i]) { throw 'F8 ROM version changed unexpectedly.' }
+}
+
+# Apply optional personalisation after Capitoline relocation and validation.
+# The source ROM and extended bank remain unchanged.
+if ($PSBoundParameters.ContainsKey('BootText')) {
+    . (Join-Path $PSScriptRoot 'BootText.ps1')
+    [byte[]]$boot = Set-KickstartBootText $boot $BootText
+    if (-not (Test-KickChecksum $boot)) { throw 'Personalised F8 bank checksum failed.' }
+    ('BootText: ' + $BootText) | Add-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
 }
 
 # WinUAE expects an unknown 1 MiB ROM to contain E0 first and F8 second.
