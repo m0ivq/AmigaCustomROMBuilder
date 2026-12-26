@@ -13,7 +13,8 @@
   Use -UpdateCapitoline to replace an older installation (retains a backup).
   Run -ListOnly to list ROMs without installing anything.
   Use -BootText to optionally add a personalised line below the boot credits.
-  Use -NoCustom with -BootText to patch an original 512 KiB source directly,
+  Use -DiskLabel to customise the animated floppy label (experimental).
+  Use -NoCustom with -BootText or -DiskLabel to patch an original 512 KiB source directly,
   without installing Capitoline or adding any extended ROM components.
   Only known 3.2.x Kickstart headers are accepted; Capitoline must know the
   actual source ROM and component relocations.
@@ -32,6 +33,7 @@ param(
     [uri]$CapitolineUrl,
     [string]$ExpectedSha256,
     [string]$BootText,
+    [string]$DiskLabel,
     [switch]$NoCustom,
     [switch]$UpdateCapitoline,
     [switch]$ListOnly
@@ -294,8 +296,10 @@ if (-not $Rom -and $roms.Count -eq 0) {
     return
 }
 if ($ListOnly) { return }
-if ($NoCustom -and -not $PSBoundParameters.ContainsKey('BootText')) {
-    throw 'Use -NoCustom with -BootText "Your text" to personalise a 512 KiB ROM.'
+$hasBootText = $PSBoundParameters.ContainsKey('BootText')
+$hasDiskLabel = $PSBoundParameters.ContainsKey('DiskLabel')
+if ($NoCustom -and -not ($hasBootText -or $hasDiskLabel)) {
+    throw 'Use -NoCustom with -BootText "Your text" or -DiskLabel "Your text" to personalise a 512 KiB ROM.'
 }
 if ($Rom) {
     $path = if ([IO.Path]::IsPathRooted($Rom)) { $Rom } else { Join-Path $romDir $Rom }
@@ -315,20 +319,33 @@ Write-Host "Selected $($selected.File.FullName) (Kickstart $($selected.Version))
 # Standalone 512 KiB mode: patch the validated original bytes directly,
 # without any Capitoline interaction, scantable changes or additional modules.
 if ($NoCustom) {
-    Write-Host 'Text-only build: ignoring CustomROM-Additional and Capitoline.'
+    Write-Host 'Personalisation-only build: ignoring CustomROM-Additional and Capitoline.'
     . (Join-Path $PSScriptRoot 'BootText.ps1')
-    [byte[]]$personalised = Set-KickstartBootText $sourceBytes $BootText
+    [byte[]]$personalised = $sourceBytes
+    $suffix = '-512K'
+    # The label patch must run before the boot-credits geometry is expanded.
+    if ($hasDiskLabel) {
+        . (Join-Path $PSScriptRoot 'DiskLabel.ps1')
+        [byte[]]$personalised = Set-KickstartDiskLabel $personalised $DiskLabel
+        $suffix += '-DiskLabel'
+    }
+    if ($hasBootText) {
+        [byte[]]$personalised = Set-KickstartBootText $personalised $BootText
+        $suffix += '-BootText'
+    }
     if ($personalised.Length -ne $bankSize -or -not (Test-KickChecksum $personalised)) {
         throw 'Personalised 512 KiB ROM validation failed.'
     }
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-    $baseName = $selected.File.BaseName + '-512K-BootText'
+    $baseName = $selected.File.BaseName + $suffix
     $run = Join-Path $outputDir "$baseName-build-$stamp"
     New-Item -ItemType Directory -Path $run | Out-Null
     $buildDir = Join-Path $run 'Build'
     New-Item -ItemType Directory -Path $buildDir | Out-Null
-    @($selected.File.FullName, 'Mode: 512 KiB direct boot-text patch', ('BootText: ' + $BootText)) |
-        Set-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
+    $inputRecord = @($selected.File.FullName, 'Mode: 512 KiB direct personalisation')
+    if ($hasBootText) { $inputRecord += 'BootText: ' + $BootText }
+    if ($hasDiskLabel) { $inputRecord += 'DiskLabel: ' + $DiskLabel }
+    $inputRecord | Set-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
     $outPath = Join-Path $run "$baseName.rom"
     [IO.File]::WriteAllBytes($outPath, $personalised)
     Write-Host "`nBuild complete (512 KiB ROM checksum verified):" -ForegroundColor Green
@@ -459,11 +476,18 @@ for ($i = 12; $i -lt 16; $i++) {
 
 # Apply optional personalisation after Capitoline relocation and validation.
 # The source ROM and extended bank remain unchanged.
-if ($PSBoundParameters.ContainsKey('BootText')) {
+if ($hasBootText -or $hasDiskLabel) {
     . (Join-Path $PSScriptRoot 'BootText.ps1')
-    [byte[]]$boot = Set-KickstartBootText $boot $BootText
+    if ($hasDiskLabel) {
+        . (Join-Path $PSScriptRoot 'DiskLabel.ps1')
+        [byte[]]$boot = Set-KickstartDiskLabel $boot $DiskLabel
+        ('DiskLabel: ' + $DiskLabel) | Add-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
+    }
+    if ($hasBootText) {
+        [byte[]]$boot = Set-KickstartBootText $boot $BootText
+        ('BootText: ' + $BootText) | Add-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
+    }
     if (-not (Test-KickChecksum $boot)) { throw 'Personalised F8 bank checksum failed.' }
-    ('BootText: ' + $BootText) | Add-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
 }
 
 # WinUAE expects an unknown 1 MiB ROM to contain E0 first and F8 second.
