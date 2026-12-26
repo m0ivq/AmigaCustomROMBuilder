@@ -69,7 +69,25 @@ When Capitoline is missing, the script downloads the official April 2025 release
 
 ## ROM layout and output
 
-Each successful build creates timestamped files under `CustomROM-Output`:
+Each successful build creates a uniquely timestamped folder under `CustomROM-Output`, containing the three ready-to-use ROM files. A `Build` subfolder contains intermediate bank images, the CLI script, input record and logs. Earlier builds are not overwritten.
+
+For example:
+
+```text
+CustomROM-Output/
+└── A1200.47.115-1MB-build-20261226-183000-000/
+    ├── A1200.47.115-1MB.rom
+    ├── A1200.47.115-1MB.F8.rom
+    ├── A1200.47.115-1MB.E0.rom
+    └── Build/
+        ├── Capitoline.txt
+        ├── Capitoline.log
+        ├── Capitoline.stderr.log
+        ├── Inputs.txt
+        └── (intermediate bank images)
+```
+
+Output files:
 
 | Output | Size | Purpose |
 | --- | --- | --- |

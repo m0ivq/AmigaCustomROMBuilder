@@ -307,6 +307,8 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $baseName = $selected.File.BaseName + '-1MB'
 $run = Join-Path $outputDir "$baseName-build-$stamp"
 New-Item -ItemType Directory -Path $run | Out-Null
+$buildDir = Join-Path $run 'Build'
+New-Item -ItemType Directory -Path $buildDir | Out-Null
 # Stage inputs in Capitoline's normal scan directories. Keep original files
 # untouched and use unique staging folders to avoid overwriting other modules.
 $sourceStageRel = "ROMs/CustomROM-Input-$stamp"
@@ -319,9 +321,9 @@ foreach ($m in $modules) { Copy-Item -LiteralPath $m.FullName -Destination $extr
 $sourceArg = CapQuote "$sourceStageRel/$($selected.File.Name)"
 # Retain a record of where all staged files came from.
 @($selected.File.FullName) + @($modules | ForEach-Object { $_.FullName }) |
-    Set-Content -LiteralPath (Join-Path $run 'Inputs.txt') -Encoding UTF8
-$f8 = Join-Path $run 'Boot-F8'
-$e0 = Join-Path $run 'Extended-E0'
+    Set-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
+$f8 = Join-Path $buildDir 'Boot-F8'
+$e0 = Join-Path $buildDir 'Extended-E0'
 $parts = $selected.Version.Split('.')
 $versionHex = '0x{0:X4}{1:X4}' -f [int]$parts[0], [int]$parts[1]
 
@@ -368,9 +370,9 @@ $cli += @(
     'exit'
 )
 
-$scriptFile = Join-Path $run 'Capitoline.txt'
-$logFile = Join-Path $run 'Capitoline.log'
-$stderrFile = Join-Path $run 'Capitoline.stderr.log'
+$scriptFile = Join-Path $buildDir 'Capitoline.txt'
+$logFile = Join-Path $buildDir 'Capitoline.log'
+$stderrFile = Join-Path $buildDir 'Capitoline.stderr.log'
 $cli | Set-Content -LiteralPath $scriptFile -Encoding ASCII
 Write-Host "`nBuilding fresh ROM banks..."
 $p = Start-Process -FilePath $capExe -WorkingDirectory $capRoot `
@@ -404,8 +406,8 @@ for ($i = 12; $i -lt 16; $i++) {
 [Array]::Copy($ext, 0, $merged, 0, $bankSize)
 [Array]::Copy($boot, 0, $merged, $bankSize, $bankSize)
 
-# Publish a uniquely named set so a successful earlier build is never overwritten.
-$outStem = Join-Path $outputDir "$baseName-$stamp"
+# Publish all three final ROMs together in the unique timestamped build folder.
+$outStem = Join-Path $run $baseName
 [IO.File]::WriteAllBytes("$outStem.F8.rom", $boot)
 [IO.File]::WriteAllBytes("$outStem.E0.rom", $ext)
 [IO.File]::WriteAllBytes("$outStem.rom", $merged)
