@@ -46,6 +46,19 @@ From the cloned repository:
 
 Choose the original Kickstart image by its number in the menu. The builder checks the source version and checksum, rebuilds a fresh F8 bank, applies the replacement scan-table patch, and creates the E0 bank containing your additional components.
 
+## Optional PiStorm cold-start USB
+
+On a PiStorm32-Lite with a Raspberry Pi 4B running a compatible Emu68 release, an experimental USB-enabled ROM can be prepared with a separate helper:
+
+```powershell
+.\Prepare-Emu68USB.ps1
+.\Build-CustomROM.ps1
+```
+
+The helper requires [7-Zip](https://www.7-zip.org/) and obtains the pinned Emu68 driver stack 2.4.2 and Neptune 6.5-040 archives from their upstream releases if they are not present in `Downloads`. It validates their SHA-256 checksums, extracts the nine ROM-compatible components, and copies only those files into `CustomROM-Additional`. No Python is needed. See [the USB preparation guide](USB-ROM.md) for manual/offline options, prerequisites, space limits and recovery instructions.
+
+The original USB-only E0 assembly was verified separately; the Windows helper and end-to-end PiStorm cold boot are not yet tested. The nine USB modules nearly fill E0, so do not add the Workbench/Icon libraries or the intentional-halting diagnostic to this build. Keep the normal builder and USB preparation separate.
+
 ## Optional extended-bank diagnostic
 
 The [Diagnostics folder](Diagnostics/README.md) contains a ready-to-use resident module that waits for approximately 12 seconds at PAL refresh, displays cyan and magenta stripes and intentionally halts. It verifies that code in the extended E0 bank is executed without requiring Workbench or a boot disk. It is never included automatically; copy it into `CustomROM-Additional` only for testing and remove it before building a normal ROM.

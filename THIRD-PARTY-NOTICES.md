@@ -18,6 +18,16 @@ The dependency is obtained from its publisher or supplied locally by the user an
 
 Kickstart ROMs, Workbench libraries and other AmigaOS files remain subject to the applicable rights holders' licences. This repository does not include them. Users supply source files that they are entitled to use. Additional modules may have their own licence and redistribution requirements. Generated ROM images can contain copyrighted material and are not licensed by this project.
 
+## Optional Emu68 USB preparation
+
+`Prepare-Emu68USB.ps1` can obtain and extract pinned original archives from these upstream projects:
+
+- [Emu68 driver stack](https://github.com/rondoval/emu68-driver-stack), release archive `emu68-drivers-2.4.2.lha`, by rondoval and contributors. Only the PCIe library and xHCI device are staged. Refer to the component-specific upstream licence notices in the archive.
+- [Neptune USB stack](https://github.com/rondoval/neptune-usb-stack), archive `Neptune-6.5-040.lha`, by rondoval and contributors. Neptune is derived from Poseidon/AROS; refer to the upstream licence notices, including the applicable AROS Public License.
+- [7-Zip](https://www.7-zip.org/), by Igor Pavlov and contributors, is a separately installed archive utility; consult its upstream licence information. No 7-Zip executable is bundled.
+
+The helper retains original archives in the ignored Downloads directory, including their documentation and notices, but does not redistribute them or any extracted modules through Git. Users must review applicable licences before use and distribution of ROM images.
+
 ## Technical references
 
 - Capitoline's extended-ROM instructions: replacement scan-table and ROM-bank construction approach.

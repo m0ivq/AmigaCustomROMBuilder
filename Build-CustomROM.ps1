@@ -296,6 +296,20 @@ Write-Host "Selected $($selected.File.FullName) (Kickstart $($selected.Version))
 
 $modules = @(Get-ChildItem -LiteralPath $extraDir -File |
     Sort-Object -Property Name)
+# Preserve the measured Neptune 6.5-040 / Emu68 2.4.2 layout when all nine
+# USB coldstart components are present. Other builds retain alphabetical order.
+$usbOrder = @('neptune.library', 'hubss.usbclass', 'hub.usbclass',
+    'massstorage.usbclass', 'bootmouse.usbclass', 'bootkeyboard.usbclass',
+    'usbromstart', 'bcmpcie.library', 'xhci.device')
+$missingUsb = @($usbOrder | Where-Object { $_ -notin $modules.Name })
+if ($missingUsb.Count -eq 0) {
+    $orderedUsb = @(foreach ($name in $usbOrder) { $modules | Where-Object Name -EQ $name })
+    $otherModules = @($modules | Where-Object { $_.Name -notin $usbOrder })
+    $modules = @($orderedUsb + $otherModules)
+    if ($otherModules.Count) {
+        Write-Warning 'USB ROM modules leave very little free E0 space. Check any additional modules.'
+    }
+}
 if ($modules.Count -eq 0) {
     Write-Host 'No additional components: building a boot-test ROM with an empty extended bank.'
 } else {
