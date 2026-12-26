@@ -106,9 +106,18 @@ function Set-KickstartBootText([byte[]]$Bank, [string]$Text) {
     # 240-pixel credit block, 8-pixel characters, baseline 157 (blank row).
     $x = [int]((240 - 8 * $Text.Length) / 2)
     $body = '48E7C0C0224B203C{0:X8}223C0000009D4EAEFF1041FA0010224B{1:X4}4EAEFFC44CDF03034E75' -f $x, (0x7000 + $Text.Length)
+    # Convert-BootHex returns a single byte-array object, not a stream of
+    # bytes. Wrapping that function invocation in @() nests the array.
+    # Copy the flat buffers directly, avoiding PowerShell array coercion.
     [byte[]]$originalCall = $Bank[$hook..($hook+11)]
-    [byte[]]$payload = @($originalCall) + @(Convert-BootHex $body) + @([Text.Encoding]::ASCII.GetBytes($Text))
-    if ($payload.Length % 2) { $payload = [byte[]](@($payload) + 0) }
+    [byte[]]$bodyBytes = Convert-BootHex $body
+    [byte[]]$textBytes = [Text.Encoding]::ASCII.GetBytes($Text)
+    $payloadSize = $originalCall.Length + $bodyBytes.Length + $textBytes.Length
+    if ($payloadSize % 2) { $payloadSize++ }
+    [byte[]]$payload = New-Object byte[] $payloadSize
+    [Array]::Copy($originalCall, 0, $payload, 0, $originalCall.Length)
+    [Array]::Copy($bodyBytes, 0, $payload, $originalCall.Length, $bodyBytes.Length)
+    [Array]::Copy($textBytes, 0, $payload, ($originalCall.Length + $bodyBytes.Length), $textBytes.Length)
     if ($pad + $payload.Length -gt $footer) {
         throw "BootText needs $($payload.Length) bytes of free F8 ROM space."
     }
