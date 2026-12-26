@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-  Build an extended 1 MiB Amiga Kickstart ROM from a legal 512 KiB 3.2.x ROM.
+  Build an extended 1 MiB or personalised 512 KiB Amiga Kickstart ROM from a legal 3.2.x ROM.
 .DESCRIPTION
   Default root: the folder containing this script (the cloned repository).
   No Python, Git or Linux needed to run the builder.
@@ -13,6 +13,8 @@
   Use -UpdateCapitoline to replace an older installation (retains a backup).
   Run -ListOnly to list ROMs without installing anything.
   Use -BootText to optionally add a personalised line below the boot credits.
+  Use -NoCustom with -BootText to patch an original 512 KiB source directly,
+  without installing Capitoline or adding any extended ROM components.
   Only known 3.2.x Kickstart headers are accepted; Capitoline must know the
   actual source ROM and component relocations.
 .EXAMPLE
@@ -30,6 +32,7 @@ param(
     [uri]$CapitolineUrl,
     [string]$ExpectedSha256,
     [string]$BootText,
+    [switch]$NoCustom,
     [switch]$UpdateCapitoline,
     [switch]$ListOnly
 )
@@ -220,7 +223,11 @@ function Test-KickChecksum([byte[]]$Bytes) {
 function Show-RomPreparationHelp {
     Write-Host ""
     Write-Host 'No supported source ROMs are available yet.' -ForegroundColor Yellow
-    Write-Host 'How to build your first custom 1 MiB Kickstart ROM:'
+    if ($NoCustom) {
+        Write-Host 'How to personalise an original 512 KiB Kickstart ROM:'
+    } else {
+        Write-Host 'How to build your first custom 1 MiB Kickstart ROM:'
+    }
     Write-Host '  1. Use an original, legally obtained 512 KiB Kickstart 3.2.x image.'
     Write-Host '     For AmigaOS 3.2.3, extract the ROM for your Amiga model from'
     Write-Host '     your licensed Hyperion update archive (e.g. A1200.47.115.rom).'
@@ -228,19 +235,25 @@ function Show-RomPreparationHelp {
     Write-Host '     The file must be decoded, unswapped and exactly 524288 bytes.'
     Write-Host "  2. Copy that ROM into:"
     Write-Host "     $romDir"
-    Write-Host "  3. Optionally put ROM-compatible libraries and devices into:"
-    Write-Host "     $extraDir"
-    Write-Host '     Leave this folder empty for the first boot test.'
-    Write-Host '  4. Run the builder again and select the ROM by number:'
-    Write-Host ('     & "' + $PSCommandPath + '"')
-    Write-Host "  5. Test the resulting 1 MiB ROM from $outputDir in WinUAE."
+    if ($NoCustom) {
+        Write-Host '  3. Run the text-only patch and select the ROM by number:'
+        Write-Host ('     & "' + $PSCommandPath + '" -NoCustom -BootText "Your text"')
+        Write-Host "  4. Test the resulting 512 KiB ROM from $outputDir in WinUAE."
+    } else {
+        Write-Host "  3. Optionally put ROM-compatible libraries and devices into:"
+        Write-Host "     $extraDir"
+        Write-Host '     Leave this folder empty for the first boot test.'
+        Write-Host '  4. Run the builder again and select the ROM by number:'
+        Write-Host ('     & "' + $PSCommandPath + '"')
+        Write-Host "  5. Test the resulting 1 MiB ROM from $outputDir in WinUAE."
+    }
     Write-Host ''
     Write-Host 'No ROM images are supplied or downloaded by this project.'
 }
 
 # Normal runs perform dependency setup even if the ROM directory is empty.
-# -ListOnly deliberately does not install, update or execute Capitoline.
-if (-not $ListOnly) {
+# -ListOnly and -NoCustom deliberately do not install, update or execute Capitoline.
+if (-not $ListOnly -and -not $NoCustom) {
     $capRoot = Get-CapRoot $capDir
     if (-not $capRoot -or $UpdateCapitoline) {
         $capRoot = Install-Capitoline
@@ -273,7 +286,7 @@ for ($i = 0; $i -lt $roms.Count; $i++) {
         ($i+1), $relative, ($r.File.Length / 1024), $r.Version, $r.OS)
 }
 if (-not $Rom -and $roms.Count -eq 0) {
-    if (-not $ListOnly) {
+    if (-not $ListOnly -and -not $NoCustom) {
         Write-Host ''
         Write-Host 'Initial setup is complete. Capitoline is ready.' -ForegroundColor Green
     }
@@ -281,6 +294,9 @@ if (-not $Rom -and $roms.Count -eq 0) {
     return
 }
 if ($ListOnly) { return }
+if ($NoCustom -and -not $PSBoundParameters.ContainsKey('BootText')) {
+    throw 'Use -NoCustom with -BootText "Your text" to personalise a 512 KiB ROM.'
+}
 if ($Rom) {
     $path = if ([IO.Path]::IsPathRooted($Rom)) { $Rom } else { Join-Path $romDir $Rom }
     $selected = Get-RomInfo (Get-Item -LiteralPath $path)
@@ -295,6 +311,31 @@ if (-not (Test-KickChecksum $sourceBytes)) {
     throw 'Source ROM checksum failed. Supply an unmodified, decoded and unswapped ROM.'
 }
 Write-Host "Selected $($selected.File.FullName) (Kickstart $($selected.Version))"
+
+# Standalone 512 KiB mode: patch the validated original bytes directly,
+# without any Capitoline interaction, scantable changes or additional modules.
+if ($NoCustom) {
+    Write-Host 'Text-only build: ignoring CustomROM-Additional and Capitoline.'
+    . (Join-Path $PSScriptRoot 'BootText.ps1')
+    [byte[]]$personalised = Set-KickstartBootText $sourceBytes $BootText
+    if ($personalised.Length -ne $bankSize -or -not (Test-KickChecksum $personalised)) {
+        throw 'Personalised 512 KiB ROM validation failed.'
+    }
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+    $baseName = $selected.File.BaseName + '-512K-BootText'
+    $run = Join-Path $outputDir "$baseName-build-$stamp"
+    New-Item -ItemType Directory -Path $run | Out-Null
+    $buildDir = Join-Path $run 'Build'
+    New-Item -ItemType Directory -Path $buildDir | Out-Null
+    @($selected.File.FullName, 'Mode: 512 KiB direct boot-text patch', ('BootText: ' + $BootText)) |
+        Set-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
+    $outPath = Join-Path $run "$baseName.rom"
+    [IO.File]::WriteAllBytes($outPath, $personalised)
+    Write-Host "`nBuild complete (512 KiB ROM checksum verified):" -ForegroundColor Green
+    Write-Host "  $outPath"
+    Write-Host 'Test the ROM in WinUAE or a compatible 512 KiB Kickstart target before deployment.'
+    return
+}
 
 $modules = @(Get-ChildItem -LiteralPath $extraDir -File |
     Sort-Object -Property Name)

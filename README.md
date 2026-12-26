@@ -1,6 +1,6 @@
 # Amiga Custom ROM Builder
 
-A standalone Windows PowerShell tool for building custom 1 MiB Amiga Kickstart ROMs with Capitoline. Designed for the A1200 and WinUAE/PiStorm testing.
+A standalone Windows PowerShell tool for building custom 1 MiB Amiga Kickstart ROMs with Capitoline or personalising standard 512 KiB Kickstart ROMs. Designed for the A1200 and WinUAE/PiStorm testing.
 
 > **Development status:** Experimental implementation. The Windows ROM build and extended-bank diagnostic have been successfully tested with Kickstart 3.2.3 in WinUAE. Test every ROM in WinUAE before using it on real hardware.
 
@@ -74,6 +74,16 @@ Adds a blank line and a centred personal signature underneath the original Kicks
 The patch runs **after** Capitoline has built and relocated the two banks. It finds the supported `strap` renderer and checks its instruction and geometry signatures, expands both display bitmaps, adds the text in unused F8 space, and recalculates the F8 checksum. It does not consume E0 space or change the original source ROM. Output contains the personalised F8 and combined images; E0 is unchanged.
 
 The equivalent patch has been successfully tested in WinUAE on A1200 Kickstart 3.2 (47.96). The new PowerShell integration and later Kickstart versions (including 3.2.3) still require testing. If the renderer differs or there is insufficient F8 padding, the optional patch fails safely rather than modifying an unknown layout. Re-run without `-BootText` in that case. The repository does not contain the original or patched copyrighted ROMs.
+
+### Personalised 512 KiB ROM only
+
+```powershell
+.\Build-CustomROM.ps1 -NoCustom -BootText "Simon M0IVQ"
+```
+
+Use this mode if you only want the personalised boot screen in a standard-sized Kickstart ROM, for example for emulators or targets such as TheA1200 that use a 512 KiB ROM. Select a source from the same numbered menu or specify `-Rom`. This mode skips Capitoline installation, scan-table changes, and all files in `CustomROM-Additional`. It writes a single unswapped 524,288-byte `*-512K-BootText.rom` file in its own timestamped output folder, with the input record under `Build`. It does not modify the source ROM and does not produce an extended bank or physical chip-pair files. `-BootText` is required in this mode.
+
+The equivalent 512 KiB patch was visually tested in WinUAE with Kickstart 3.2 (47.96). The PowerShell mode and TheA1200 itself have not yet been tested.
 
 ## Command-line options
 
