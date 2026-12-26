@@ -4,9 +4,20 @@ function Set-KickstartDiskLabel([byte[]]$Bank, [string]$Text) {
     if ($Bank.Length -ne 524288 -or (Get-BootSum $Bank) -ne 4294967295) {
         throw 'DiskLabel requires a valid, checksummed 512 KiB F8 bank.'
     }
-    if ($Text -cnotmatch '\A[ -~]{1,12}\z' -or [string]::IsNullOrWhiteSpace($Text)) {
-        throw 'DiskLabel must contain 1 to 12 printable ASCII characters.'
+    if ($Text -cnotmatch '\A[ -~]+\z' -or [string]::IsNullOrWhiteSpace($Text)) {
+        throw 'DiskLabel must contain printable ASCII characters.'
     }
+    # Greedy wrapping at spaces, never split a word or silently clip text.
+    $lines = @()
+    $line = ''
+    foreach ($word in ($Text.Trim() -split ' +')) {
+        if ($word.Length -gt 9) { throw 'DiskLabel words must not exceed 9 characters.' }
+        if (-not $line) { $line = $word }
+        elseif (($line.Length + 1 + $word.Length) -le 9) { $line += ' ' + $word }
+        else { $lines += $line; $line = $word }
+    }
+    if ($line) { $lines += $line }
+    if ($lines.Count -gt 2) { throw 'DiskLabel cannot fit: use at most two lines of 9 characters, wrapping at spaces.' }
     $base = 0xF80000
     $footer = 0x7FFE8
     $strapTags = @()
@@ -62,13 +73,25 @@ function Set-KickstartDiskLabel([byte[]]$Bank, [string]$Text) {
     if ($pad % 2) { $pad++ }
     if ($pad -lt $lastResidentEnd) { throw 'DiskLabel: unused tail overlaps a resident.' }
 
-    # Original white label spans approximately x426..529, y107..139.
-    # Centre 8-pixel text in it (max 12 characters) at baseline y126.
-    # Pen 4 is dark blue; restore pen 7 before replaying the original MOVEM.
-    $x = 477 - 4 * $Text.Length
-    $body = '43ED004270044EAEFEAA43ED0042203C{0:X8}223C0000007E4EAEFF1041FA002043ED0042{1:X4}4EAEFFC443ED004270074EAEFEAA4CB900FF{2:X8}4E75' -f $x, (0x7000 + $Text.Length), $table
+    # Max 9 characters per line based on the initial visual test.
+    # Each line is independently centred. One baseline at 126; for two
+    # lines use 121 and 130, preserving the original label geometry.
+    # Pen 4 is dark blue; restore pen 7 before replaying MOVEM.
+    $codeLength = 30 + 36 * $lines.Count
+    $textAddress = $base + $pad + $codeLength
+    $body = '43ED004270044EAEFEAA'
+    for ($n = 0; $n -lt $lines.Count; $n++) {
+        $line = $lines[$n]
+        $x = 477 - 4 * $line.Length
+        $y = if ($lines.Count -eq 1) { 126 } else { 121 + 9 * $n }
+        # Move, then Text with the absolute pointer to the line's ASCII bytes.
+        $body += '43ED0042203C{0:X8}223C{1:X8}4EAEFF1041F9{2:X8}43ED0042{3:X4}4EAEFFC4' -f $x, $y, $textAddress, (0x7000 + $line.Length)
+        $textAddress += $line.Length
+    }
+    $body += '43ED004270074EAEFEAA4CB900FF{0:X8}4E75' -f $table
     [byte[]]$code = Convert-BootHex $body
-    [byte[]]$labelBytes = [Text.Encoding]::ASCII.GetBytes($Text)
+    if ($code.Length -ne $codeLength) { throw 'DiskLabel internal code length mismatch.' }
+    [byte[]]$labelBytes = [Text.Encoding]::ASCII.GetBytes(($lines -join ''))
     $payloadSize = $code.Length + $labelBytes.Length
     if ($payloadSize % 2) { $payloadSize++ }
     [byte[]]$payload = New-Object byte[] $payloadSize
@@ -85,6 +108,6 @@ function Set-KickstartDiskLabel([byte[]]$Bank, [string]$Text) {
     [byte[]]$check = Convert-BootHex ('{0:X8}' -f ([uint64]4294967295 - (Get-BootSum $result)))
     [Array]::Copy($check, 0, $result, $footer, 4)
     if ((Get-BootSum $result) -ne 4294967295) { throw 'DiskLabel checksum validation failed.' }
-    Write-Host ('DiskLabel applied: "{0}" ({1} bytes at F8+0x{2:X})' -f $Text, $payload.Length, $pad)
+    Write-Host ('DiskLabel applied: "{0}" ({1} bytes at F8+0x{2:X})' -f ($lines -join ' / '), $payload.Length, $pad)
     return ,$result
 }
