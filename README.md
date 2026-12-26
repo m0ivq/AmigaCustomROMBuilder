@@ -81,9 +81,22 @@ The equivalent patch has been successfully tested in WinUAE on A1200 Kickstart 3
 .\Build-CustomROM.ps1 -NoCustom -BootText "Simon M0IVQ"
 ```
 
-Use this mode if you only want the personalised boot screen in a standard-sized Kickstart ROM, for example for emulators or targets such as TheA1200 that use a 512 KiB ROM. Select a source from the same numbered menu or specify `-Rom`. This mode skips Capitoline installation, scan-table changes, and all files in `CustomROM-Additional`. It writes a single unswapped 524,288-byte `*-512K-BootText.rom` file in its own timestamped output folder, with the input record under `Build`. It does not modify the source ROM and does not produce an extended bank or physical chip-pair files. `-BootText` is required in this mode.
+Use this mode if you only want the personalised boot screen in a standard-sized Kickstart ROM, for example for emulators or targets such as TheA1200 that use a 512 KiB ROM. Select a source from the same numbered menu or specify `-Rom`. This mode skips Capitoline installation, scan-table changes, and all files in `CustomROM-Additional`. It writes a single unswapped 524,288-byte `*-512K-BootText.rom` file in its own timestamped output folder, with the input record under `Build`. It does not modify the source ROM and does not produce an extended bank or physical chip-pair files. Either `-BootText` or the experimental `-DiskLabel` is required in this mode.
 
 The equivalent 512 KiB patch was visually tested in WinUAE with Kickstart 3.2 (47.96). The PowerShell mode and TheA1200 itself have not yet been tested.
+
+## Experimental animated floppy label (disklabel branch)
+
+```powershell
+.\Build-CustomROM.ps1 -NoCustom -DiskLabel "Simon M0IVQ"
+
+# Both personalised lines, with the extended 1 MiB ROM
+.\Build-CustomROM.ps1 -BootText "Custom Kickstart" -DiskLabel "Simon M0IVQ"
+```
+
+The experimental `-DiskLabel` option accepts 1–12 printable ASCII characters, centred in dark blue on the original white label. The patch draws text into the source bitmap immediately before the sixteen animation frames are composed, so it is intended to move with the animated floppy. It requires no extra bitmap rows and preserves the original boot credits. It uses only the unused F8 tail and recalculates the checksum. The option can be used with or without `-BootText` (the disk label patch runs first), and `-NoCustom` requires either personalisation option.
+
+The current prototype targets the identified renderer in Kickstart 3.2 (47.96). Binary checks passed, but the visual appearance, animation and later versions have not yet been tested. The patch checks the animation instructions and geometry and refuses an incompatible ROM. No copyrighted ROM file is committed.
 
 ## Command-line options
 
