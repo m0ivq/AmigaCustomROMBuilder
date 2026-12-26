@@ -256,21 +256,21 @@ if (-not $ListOnly) {
     Write-Host 'Python and the GitHub builder are not needed for this build.'
 }
 
-# List all candidate ROM files, including unsupported sizes and versions.
+# Only complete, supported 512 KiB source ROMs belong in the numbered menu.
+# Skip chip halves, combined ROMs and unsupported Kickstart headers entirely.
 $files = @(Get-ChildItem -LiteralPath $romDir -File -Recurse |
-    Where-Object { $_.Extension -in @('.rom','.bin','.kick','.a1200','.a600','.a500','.a4000') -or
-        $_.Length -in @(262144,524288,1048576) } |
+    Where-Object { $_.Length -eq $bankSize } |
     Sort-Object -Property FullName)
-$roms = @($files | ForEach-Object { Get-RomInfo $_ })
-Write-Host "`nROMs in $romDir"
+$roms = @($files | ForEach-Object { Get-RomInfo $_ } |
+    Where-Object { $_.Supported })
+Write-Host "`nSupported ROMs in $romDir"
 for ($i = 0; $i -lt $roms.Count; $i++) {
     $r = $roms[$i]
-    $state = if ($r.Supported) { "AmigaOS $($r.OS)" } else { 'Not supported by this patch' }
     $relative = $r.File.FullName.Substring($romDir.TrimEnd('\').Length + 1)
-    Write-Host ('{0,3}. {1} | {2} KiB | {3} | {4}' -f
-        ($i+1), $relative, ($r.File.Length / 1024), $r.Version, $state)
+    Write-Host ('{0,3}. {1} | {2} KiB | {3} | AmigaOS {4}' -f
+        ($i+1), $relative, ($r.File.Length / 1024), $r.Version, $r.OS)
 }
-if (-not $Rom -and @($roms | Where-Object { $_.Supported }).Count -eq 0) {
+if (-not $Rom -and $roms.Count -eq 0) {
     if (-not $ListOnly) {
         Write-Host ''
         Write-Host 'Initial setup is complete. Capitoline is ready.' -ForegroundColor Green

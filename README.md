@@ -44,7 +44,7 @@ From the cloned repository:
 .\Build-CustomROM.ps1
 ```
 
-Choose the original Kickstart image by its number in the menu. The builder checks the source version and checksum, rebuilds a fresh F8 bank, applies the replacement scan-table patch, and creates the E0 bank containing your additional components.
+Choose the original Kickstart image by its number in the menu. The numbered list (also shown by `-ListOnly`) includes only complete 512 KiB images with supported Kickstart 3.2.x headers. HI/LO chip halves, combined images and unsupported versions are omitted. The selected source must also pass the checksum check before building. The builder checks the source version and checksum, rebuilds a fresh F8 bank, applies the replacement scan-table patch, and creates the E0 bank containing your additional components.
 
 ## Optional PiStorm cold-start USB
 
