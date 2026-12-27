@@ -38,7 +38,6 @@ param(
     [string]$BootText,
     [string]$DiskLabel,
     [switch]$NoCustom,
-    [Alias('OptionalUSB')]
     [switch]$PatchUSB,
     [ValidateSet('SkipStartup','SkipXhci','SkipPcie','NoUSB')]
     [string]$UsbDiagnostic,

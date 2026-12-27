@@ -25,8 +25,7 @@ USB/PiStorm emulation. Test both the floppy prompt and a normal Workbench boot.
 When the PiStorm arrives, test the same file with actual USB input/storage.
 
 The guard is opt-in while the hardware-present path awaits validation. The
-usual script invocation is unchanged. The former -OptionalUSB name remains an
-alias for existing commands.
+usual script invocation is unchanged.
 
 ## What the patch changes
 

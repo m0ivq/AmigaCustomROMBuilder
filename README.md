@@ -109,7 +109,7 @@ The preparation helper downloads the pinned Emu68 driver stack 2.4.2 and Neptune
 
 The patch locates Neptune's relocated cold-start resident and redirects its initialisation pointer to a 66-byte routine in unused E0 space. The routine checks for `devicetree.resource`. If absent, it skips the original startup; if present, it calls the original routine. The other eight modules and original extracted files are unchanged. The E0 checksum is regenerated.
 
-At present, `-PatchUSB` is opt-in and requires exactly the nine prepared modules with no additional files. Keep the diagnostic halt probe and Workbench/Icon libraries out of this USB build; space is tight. The former `-OptionalUSB` name remains a compatibility alias. The hardware-present path must be tested on PiStorm before making the patch automatic. Without the switch, the original Neptune startup is used.
+At present, `-PatchUSB` is opt-in and requires exactly the nine prepared modules with no additional files. Keep the diagnostic halt probe and Workbench/Icon libraries out of this USB build; space is tight. The hardware-present path must be tested on PiStorm before making the patch automatic. Without the switch, the original Neptune startup is used.
 
 ## Diagnostics
 
