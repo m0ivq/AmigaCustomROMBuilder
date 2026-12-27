@@ -194,7 +194,7 @@ try {
     }
     $others = @(Get-ChildItem -LiteralPath $extraDir -File | Where-Object { $_.Name -notin $plan.Name })
     if ($others.Count) {
-        Write-Warning "Other components remain in CustomROM-Additional: $($others.Name -join ', '). The USB-only build had just 12,988 spare bytes after ROM relocation; remove unnecessary modules (especially ExtendedROMProbe.hunk, which halts the machine)."
+        Write-Warning "Other components remain in CustomROM-Additional: $($others.Name -join ', '). The USB-only build had just 12,988 spare bytes after ROM relocation; remove unnecessary modules before building."
     }
     Write-Host ""
     Write-Host "Ready: $($plan.Count) modules ($total bytes on disk) in $extraDir"

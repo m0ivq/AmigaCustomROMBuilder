@@ -7,7 +7,6 @@ Build a custom 1 MiB Amiga Kickstart ROM or personalise an original 512 KiB ROM 
 | Feature | Status |
 | --- | --- |
 | 1 MiB ROM assembly (F8 + E0) and checksum validation | Booted in WinUAE with Kickstart 3.2 and 3.2.3 |
-| Extended bank diagnostic resident | Confirmed execution in WinUAE with 3.2.3 |
 | Personalised boot credits and animated floppy label | Confirmed in WinUAE with 3.2 (47.96), individually and together |
 | 512 KiB personalisation-only builds | Personalised 512 KiB images visually tested with 3.2 in WinUAE; TheA1200 not yet tested |
 | USB preparation and nine-module ROM assembly | Successfully built on Windows |
@@ -43,7 +42,6 @@ Only complete 512 KiB images with supported headers appear in the menu. Chip hal
 AmigaCustomROMBuilder/
 ├── Build-CustomROM.ps1
 ├── Prepare-Emu68USB.ps1
-├── Diagnostics/
 ├── Capitoline/             # installed locally
 ├── Downloads/              # downloaded dependency archives
 ├── ROMs/                   # your original ROMs
@@ -109,37 +107,7 @@ The preparation helper downloads the pinned Emu68 driver stack 2.4.2 and Neptune
 
 The patch locates Neptune's relocated cold-start resident and redirects its initialisation pointer to a 66-byte routine in unused E0 space. The routine checks for `devicetree.resource`. If absent, it skips the original startup; if present, it calls the original routine. The other eight modules and original extracted files are unchanged. The E0 checksum is regenerated.
 
-At present, `-PatchUSB` is opt-in and requires exactly the nine prepared modules with no additional files. Keep the diagnostic halt probe and Workbench/Icon libraries out of this USB build; space is tight. The hardware-present path must be tested on PiStorm before making the patch automatic. Without the switch, the original Neptune startup is used.
-
-## Diagnostics
-
-### Extended bank execution
-
-The [extended ROM probe](Diagnostics/README.md) shows the normal Kickstart screen, then switches to cyan/magenta stripes after approximately 12 seconds at PAL and deliberately halts. This verifies that code in E0 is actually executed, without a boot disk or Workbench.
-
-```powershell
-Copy-Item .\Diagnostics\ExtendedROMProbe.hunk .\CustomROM-Additional\
-.\Build-CustomROM.ps1
-```
-
-Remove the probe and rebuild before normal use. It is never included automatically.
-
-### USB startup isolation
-
-With the nine USB components staged, these profiles omit modules cumulatively without modifying your files:
-
-| Option | Excluded modules |
-| --- | --- |
-| `-UsbDiagnostic SkipStartup` | usbromstart |
-| `-UsbDiagnostic SkipXhci` | Above plus xhci.device |
-| `-UsbDiagnostic SkipPcie` | Above plus bcmpcie.library |
-| `-UsbDiagnostic NoUSB` | All nine USB modules |
-
-```powershell
-.\Build-CustomROM.ps1 -UsbDiagnostic SkipStartup
-```
-
-Do not combine `-UsbDiagnostic` with `-PatchUSB` or use diagnostic ROMs for normal USB-enabled deployment. See [USB patch diagnostics](Diagnostics/PatchUSB.md) for how the guard works and the remaining tests.
+At present, `-PatchUSB` is opt-in and requires exactly the nine prepared modules with no additional files. Keep Workbench/Icon libraries and other additional modules out of this USB build; space is tight. The hardware-present path must be tested on PiStorm before making the patch automatic. Without the switch, the original Neptune startup is used.
 
 ## Command-line reference
 
@@ -151,7 +119,6 @@ Do not combine `-UsbDiagnostic` with `-PatchUSB` or use diagnostic ROMs for norm
 | `-DiskLabel <text>` | Personalise the animated floppy label |
 | `-NoCustom` | Personalise a 512 KiB ROM without Capitoline or E0 |
 | `-PatchUSB` | Guard Neptune cold-start according to Emu68 resource availability |
-| `-UsbDiagnostic <profile>` | Omit specified USB components for isolation testing |
 | `-Root <path>` | Use a different workspace |
 | `-CapitolineZip <path>` | Install Capitoline from an existing ZIP |
 | `-CapitolineUrl <url>` | Specify a direct archive URL |
@@ -183,7 +150,7 @@ Every successful build has a unique timestamped folder in `CustomROM-Output`. Ea
 
 E0 occupies file offset `0x00000` and F8 occupies `0x80000` in the combined ROM, as expected by [WinUAE's ROM loader](https://github.com/tonioni/WinUAE/blob/master/memory.cpp). Split files are separate **banks**, not high/low interleaved physical A1200 chip-programming images. The published bank files match the combined image, including optional patches.
 
-A `Build/` subfolder retains the original Capitoline intermediate bank files, `Capitoline.txt`, logs and `Inputs.txt` recording the inputs and selected patch modes. Patched USB builds have `-PatchUSB` in their names; diagnostic builds have `-USB-<profile>`. A `-NoCustom` build writes only the personalised 512 KiB image and input record.
+A `Build/` subfolder retains the original Capitoline intermediate bank files, `Capitoline.txt`, logs and `Inputs.txt` recording the inputs and selected patch modes. Patched USB builds have `-PatchUSB` in their names. A `-NoCustom` build writes only the personalised 512 KiB image and input record.
 
 Internally, the builder relocates exec and the 3.2 scan table into F8, copies the original ENDSKIP exclusion, redirects the scan-table pointer, adds the remaining boot modules and builds E0 with its own header and the extra modules. Both banks must pass their checksum checks before output. Source ROM and component definitions must be known to Capitoline.
 

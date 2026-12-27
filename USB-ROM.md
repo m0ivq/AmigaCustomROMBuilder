@@ -47,13 +47,17 @@ Use `-SevenZip` for a custom 7z.exe location, `-Root` for an alternate build wor
 | bcmpcie.library | Emu68 driver stack |
 | xhci.device | Emu68 driver stack |
 
-The builder recognizes the full set and adds them in the order above. The earlier inspected archives occupied 528,764 bytes on disk; after Capitoline resolves the Hunk relocations and removes format overhead, the measured ROM bank had 12,988 bytes free. Do not add duplicate GIC libraries, full disk HID classes, legacy xHCI, NVMe, Workbench/Icon libraries or the diagnostic halt probe. Normal non-USB builds retain alphabetical module order.
+The builder recognizes the full set and adds them in the order above. The earlier inspected archives occupied 528,764 bytes on disk; after Capitoline resolves the Hunk relocations and removes format overhead, the measured ROM bank had 12,988 bytes free. Do not add duplicate GIC libraries, full disk HID classes, legacy xHCI, NVMe or Workbench/Icon libraries. Normal non-USB builds retain alphabetical module order.
 
 ## Conditional USB startup
 
 `-PatchUSB` checks for the Emu68 `devicetree.resource` at cold start. It redirects only the relocated `usbromstart` resident's initialisation pointer to a 66-byte guard, then updates the E0 checksum. Without the resource it skips Neptune cold-start; with it, it calls the original startup routine. The other eight modules and all source files are unchanged. This option currently requires exactly the nine prepared components and no additional files. It is not automatic yet, pending PiStorm testing.
 
-The unpatched USB ROM showed a normal screen followed by blank purple in WinUAE. The `-UsbDiagnostic SkipStartup` test and then `-PatchUSB` restored the normal screen (Kickstart 3.2 / 47.96). See [USB patch diagnostics](Diagnostics/PatchUSB.md) for the remaining isolation profiles and technical details. Without `-PatchUSB`, the builder still uses the original unguarded startup behaviour.
+The unpatched USB ROM showed a normal screen followed by blank purple in WinUAE. Removing the startup resident during development isolated the issue; `-PatchUSB` restored the normal screen with all nine modules present (Kickstart 3.2 / 47.96). Without `-PatchUSB`, the builder still uses the original unguarded startup behaviour.
+
+The patch operates on the assembled E0 bank, not the extracted files. It validates the unique self-referencing `Neptune ROM Init` ROMTag, its cold-start flags, version, type, priority and initialisation address. The wrapper is placed in verified unused padding before the ROM footer and calls Exec's `OpenResource`. It preserves the original startup arguments when passing control to Neptune. The exact operation causing the original blank screen has not been established.
+
+Technical references: [Neptune v6.5 startup source](https://github.com/rondoval/neptune-usb-stack/blob/v6.5/romstartup/usbromstart.c), [PCIe resource detection](https://github.com/rondoval/emu68-pcie-library/blob/1cf0e6687831674cfc6e049af8869208a1e0543c/pcie/src/pcie_brcmstb.c), [Exec OpenResource documentation](https://amigadev.elowar.com/read/ADCD_2.1/Includes_and_Autodocs_3._guide/node0223.html).
 
 ## Deployment and recovery
 
