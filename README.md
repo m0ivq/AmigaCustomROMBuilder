@@ -2,6 +2,10 @@
 
 Build a custom 1 MiB Amiga Kickstart ROM or personalise an original 512 KiB ROM directly from Windows PowerShell. Developed for the A1200, with WinUAE testing and PiStorm32-Lite USB support in development.
 
+![Customised Amiga Kickstart 3.2 in WinUAE showing boot text and a personalised floppy label](docs/images/customised-kickstart.png)
+
+*Kickstart 3.2 (47.96) in WinUAE, demonstrating `-BootText` and `-DiskLabel`. Screenshot by Simon M0IVQ; the original Kickstart artwork and branding remain the property of their respective rights holders. Included for technical demonstration; no ROM image is distributed.*
+
 ## Features and validation
 
 | Feature | Status |
