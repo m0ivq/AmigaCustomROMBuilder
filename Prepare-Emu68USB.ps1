@@ -198,8 +198,8 @@ try {
     }
     Write-Host ""
     Write-Host "Ready: $($plan.Count) modules ($total bytes on disk) in $extraDir"
-    Write-Host 'Next: run Build-CustomROM.ps1 and select your A1200 Kickstart 3.2.3 ROM.'
-    Write-Host 'Experimental: test USB cold boot on PiStorm32-Lite / Pi 4B, not ordinary WinUAE hardware.'
+    Write-Host 'Next: run Build-CustomROM.ps1 -PatchUSB and select your A1200 Kickstart ROM.'
+    Write-Host 'Patched ROM boot screen verified in WinUAE. Actual USB cold boot on PiStorm32-Lite / Pi 4B still needs testing.'
     Write-Host 'Keep matching Neptune disk installation and USBStart for full Workbench HID.'
 } finally {
     Remove-Item -LiteralPath $stage -Recurse -Force

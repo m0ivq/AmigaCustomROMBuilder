@@ -13,7 +13,10 @@
   Use -UpdateCapitoline to replace an older installation (retains a backup).
   Run -ListOnly to list ROMs without installing anything.
   Use -BootText to optionally add a personalised line below the boot credits.
-  Use -DiskLabel to customise the animated floppy label (experimental).
+  Use -DiskLabel to customise the animated floppy label.
+  Use -PatchUSB to skip Neptune ROM startup when the Emu68
+  device-tree resource is absent (WinUAE tested; PiStorm USB pending).
+  Use -UsbDiagnostic to isolate USB modules.
   Use -NoCustom with -BootText or -DiskLabel to patch an original 512 KiB source directly,
   without installing Capitoline or adding any extended ROM components.
   Only known 3.2.x Kickstart headers are accepted; Capitoline must know the
@@ -35,6 +38,10 @@ param(
     [string]$BootText,
     [string]$DiskLabel,
     [switch]$NoCustom,
+    [Alias('OptionalUSB')]
+    [switch]$PatchUSB,
+    [ValidateSet('SkipStartup','SkipXhci','SkipPcie','NoUSB')]
+    [string]$UsbDiagnostic,
     [switch]$UpdateCapitoline,
     [switch]$ListOnly
 )
@@ -298,6 +305,12 @@ if (-not $Rom -and $roms.Count -eq 0) {
 if ($ListOnly) { return }
 $hasBootText = $PSBoundParameters.ContainsKey('BootText')
 $hasDiskLabel = $PSBoundParameters.ContainsKey('DiskLabel')
+if (($PatchUSB -or $UsbDiagnostic) -and $NoCustom) {
+    throw 'USB experiments require a 1 MiB build (omit -NoCustom).'
+}
+if ($PatchUSB -and $UsbDiagnostic) {
+    throw 'Choose either -PatchUSB or -UsbDiagnostic, not both.'
+}
 if ($NoCustom -and -not ($hasBootText -or $hasDiskLabel)) {
     throw 'Use -NoCustom with -BootText "Your text" or -DiskLabel "Your text" to personalise a 512 KiB ROM.'
 }
@@ -370,6 +383,27 @@ if ($missingUsb.Count -eq 0) {
         Write-Warning 'USB ROM modules leave very little free E0 space. Check any additional modules.'
     }
 }
+if ($PatchUSB -or $UsbDiagnostic) {
+    if ($missingUsb.Count -ne 0) {
+        throw "First run Prepare-Emu68USB.ps1. Missing: $($missingUsb -join ', ')"
+    }
+    if ($modules.Name -contains 'ExtendedROMProbe.hunk') {
+        throw 'Remove ExtendedROMProbe.hunk before USB experiments; it deliberately halts the machine.'
+    }
+}
+if ($PatchUSB -and $modules.Count -ne $usbOrder.Count) {
+    throw 'The experimental resource guard currently requires exactly the nine prepared USB modules (no other additions).'
+}
+if ($UsbDiagnostic) {
+    $excluded = @(switch ($UsbDiagnostic) {
+        'SkipStartup' { 'usbromstart' }
+        'SkipXhci' { 'usbromstart'; 'xhci.device' }
+        'SkipPcie' { 'usbromstart'; 'xhci.device'; 'bcmpcie.library' }
+        'NoUSB' { $usbOrder }
+    })
+    $modules = @($modules | Where-Object { $_.Name -notin $excluded })
+    Write-Warning "USB diagnostic $UsbDiagnostic (omitted: $($excluded -join ', ')); source files remain untouched."
+}
 if ($modules.Count -eq 0) {
     Write-Host 'No additional components: building a boot-test ROM with an empty extended bank.'
 } else {
@@ -379,6 +413,8 @@ if ($modules.Count -eq 0) {
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $baseName = $selected.File.BaseName + '-1MB'
+if ($PatchUSB) { $baseName += '-PatchUSB' }
+if ($UsbDiagnostic) { $baseName += '-USB-' + $UsbDiagnostic }
 $run = Join-Path $outputDir "$baseName-build-$stamp"
 New-Item -ItemType Directory -Path $run | Out-Null
 $buildDir = Join-Path $run 'Build'
@@ -396,6 +432,8 @@ $sourceArg = CapQuote "$sourceStageRel/$($selected.File.Name)"
 # Retain a record of where all staged files came from.
 @($selected.File.FullName) + @($modules | ForEach-Object { $_.FullName }) |
     Set-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8
+if ($PatchUSB) { 'Mode: PatchUSB (conditional Neptune startup)' | Add-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8 }
+if ($UsbDiagnostic) { ('USB diagnostic: ' + $UsbDiagnostic) | Add-Content -LiteralPath (Join-Path $buildDir 'Inputs.txt') -Encoding UTF8 }
 $f8 = Join-Path $buildDir 'Boot-F8'
 $e0 = Join-Path $buildDir 'Extended-E0'
 $parts = $selected.Version.Split('.')
@@ -472,6 +510,13 @@ if (-not (Test-KickChecksum $ext)) { throw 'E0 bank checksum failed.' }
 # Verify the F8 version field still matches the selected source.
 for ($i = 12; $i -lt 16; $i++) {
     if ($boot[$i] -ne $sourceBytes[$i]) { throw 'F8 ROM version changed unexpectedly.' }
+}
+
+# Guard only the final relocated Neptune ROM startup entry, not other residents.
+if ($PatchUSB) {
+    . (Join-Path $PSScriptRoot 'PatchUSB.ps1')
+    [byte[]]$ext = Set-PatchedUsbStartup $ext
+    if (-not (Test-KickChecksum $ext)) { throw 'PatchUSB E0 validation failed.' }
 }
 
 # Apply optional personalisation after Capitoline relocation and validation.

@@ -54,3 +54,7 @@ Get-FileHash .\Diagnostics\ExtendedROMProbe.hunk -Algorithm SHA256
 SHA-256: `a3ca644367377a48e96128dd86013b681edfbc79a8547ee72b0e01a781e1da18`
 
 The module is original project code; it does not contain any Kickstart ROM or third-party library data. See the [main README](../README.md) for the project's licensing status.
+
+## USB startup diagnostics
+
+See [Conditional Neptune USB startup](PatchUSB.md) for the `-PatchUSB` option and the cumulative `-UsbDiagnostic` modes. The `SkipStartup` and guarded builds restored the normal Kickstart screen in WinUAE with 3.2 (47.96). Keep the intentional-halt probe out of USB builds.
