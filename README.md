@@ -162,4 +162,8 @@ Internally, the builder relocates exec and the 3.2 scan table into F8, copies th
 
 This independent project uses [Capitoline](http://capitoline.twocatsblack.com/) by Mikeywikey, following its documented extended-ROM technique and the [scan-table technical notes](https://github.com/pulchart/amigaos-kickstart-builder/blob/master/docs/kickstart-scantable.md). The optional USB workflow uses upstream Emu68 drivers and Neptune by rondoval and contributors.
 
-No Kickstart ROMs, Workbench libraries, third-party module binaries or Capitoline executables are distributed here. Use your own legally obtained source material; do not commit generated copyrighted ROMs. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency attribution and licence review status. A licence for the builder source has not yet been selected.
+No Kickstart ROMs, Workbench libraries, third-party module binaries or Capitoline executables are distributed here. Use your own legally obtained source material; do not commit generated copyrighted ROMs. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency attribution and licence review status.
+
+## Licence
+
+The original project code and documentation are released under the [Traditional Pub Public Licence (TPPL), Version 1.0](LICENSE). Use, modify and distribute the code freely, including commercially. The honorary licence fee is a pint of real ale if our paths happen to cross; it is not a legal condition of use. The TPPL does not grant any rights to third-party software, ROMs, artwork or trademarks. See [third-party notices](THIRD-PARTY-NOTICES.md) for the separate licensing boundaries.

@@ -35,4 +35,4 @@ The helper retains original archives in the ignored Downloads directory, includi
 
 ## Project source licence
 
-A licence for the PowerShell builder itself has not yet been selected. This notice is not a grant of rights to any third-party material or the builder source.
+The original project code and documentation are licensed under the [Traditional Pub Public Licence (TPPL), Version 1.0](LICENSE). This custom licence applies only to material the project copyright holder has the necessary rights to license. It does not license Capitoline, AmigaOS ROMs, Neptune, Emu68, third-party artwork (including original Kickstart artwork visible in the screenshot), or any other third-party material. The customary pint is honorary, not a condition of the grant.
