@@ -1,27 +1,32 @@
-# Optional USB startup (experimental branch)
+# Conditional Neptune USB startup (-PatchUSB)
 
 Goal: the same 1 MiB Kickstart boots on ordinary A1200/WinUAE hardware and,
 when the necessary Emu68 resources exist, runs Neptune's pre-Workbench USB
-startup on PiStorm32-Lite/Pi 4B. **Not yet tested on either target.** A purple
-screen alone does not establish that USB is responsible for a boot failure.
+startup on PiStorm32-Lite/Pi 4B. **Confirmed in WinUAE with Kickstart 3.2 (47.96).** Physical PiStorm USB
+initialisation remains to be verified. The unpatched USB ROM went blank purple
+after showing the normal screen; both SkipStartup and the guarded build
+restored the normal screen. This isolates the trigger to the startup resident,
+not the presence of the other eight modules.
 
 ## Build a guarded ROM
 
 Use the nine unmodified modules from `Prepare-Emu68USB.ps1` (Emu68 driver
 stack 2.4.2 and Neptune 6.5-040). Remove the intentional-halt diagnostic
-`ExtendedROMProbe.hunk` and any other additions for this first test.
+`ExtendedROMProbe.hunk` and any other additions for the guarded build.
 
 ```powershell
-.\Build-CustomROM.ps1 -OptionalUSB -DiskLabel "Simon M0IVQ"
+.\Build-CustomROM.ps1 -PatchUSB -DiskLabel "Simon M0IVQ"
 ```
 
 Choose your original 512 KiB ROM as usual. The normal output folder contains
-a new timestamped build named `*-1MB-OptionalUSB-*`, with E0, F8 and the combined
+a new timestamped build named `*-1MB-PatchUSB-*`, with E0, F8 and the combined
 ROM. Load the combined ROM into WinUAE, with an A1200 configuration and no
 USB/PiStorm emulation. Test both the floppy prompt and a normal Workbench boot.
 When the PiStorm arrives, test the same file with actual USB input/storage.
 
-The guard is opt-in; the usual script invocation is unchanged.
+The guard is opt-in while the hardware-present path awaits validation. The
+usual script invocation is unchanged. The former -OptionalUSB name remains an
+alias for existing commands.
 
 ## What the patch changes
 
@@ -39,7 +44,7 @@ resident's RT_INIT pointer with an original 68000 wrapper:
 
 This does **not** disable the other USB ROM residents. The upstream PCIe
 probe already checks for the devicetree resource, and xHCI has dependency
-checks. Other code could still be responsible for the blank purple screen.
+checks. The exact failing operation inside the original startup path has not been identified.
 
 ## If the guarded ROM still fails
 
@@ -63,7 +68,7 @@ settings and all nine original files still in CustomROM-Additional:
 Files on disk are unchanged; builds are named after the selected profile.
 Note the first profile that boots normally and whether the floppy animation
 continues and Workbench boots. Never deploy the diagnostic profiles as an
-intended USB ROM. Do not combine -UsbDiagnostic with -OptionalUSB.
+intended USB ROM. Do not combine -UsbDiagnostic with -PatchUSB.
 
 ## Upstream references
 

@@ -1,160 +1,194 @@
 # Amiga Custom ROM Builder
 
-A standalone Windows PowerShell tool for building custom 1 MiB Amiga Kickstart ROMs with Capitoline or personalising standard 512 KiB Kickstart ROMs. Designed for the A1200 and WinUAE/PiStorm testing.
+Build a custom 1 MiB Amiga Kickstart ROM or personalise an original 512 KiB ROM directly from Windows PowerShell. Developed for the A1200, with WinUAE testing and PiStorm32-Lite USB support in development.
 
-> **Development status:** Experimental implementation. The Windows ROM build and extended-bank diagnostic have been successfully tested with Kickstart 3.2.3 in WinUAE. Test every ROM in WinUAE before using it on real hardware.
+## Features and validation
 
-## Requirements
+| Feature | Status |
+| --- | --- |
+| 1 MiB ROM assembly (F8 + E0) and checksum validation | Booted in WinUAE with Kickstart 3.2 and 3.2.3 |
+| Extended bank diagnostic resident | Confirmed execution in WinUAE with 3.2.3 |
+| Personalised boot credits and animated floppy label | Confirmed in WinUAE with 3.2 (47.96), individually and together |
+| 512 KiB personalisation-only builds | Personalised 512 KiB images visually tested with 3.2 in WinUAE; TheA1200 not yet tested |
+| USB preparation and nine-module ROM assembly | Successfully built on Windows |
+| Conditional USB startup (`-PatchUSB`) | Confirmed normal Kickstart screen in WinUAE with 3.2 (47.96); PiStorm USB operation pending |
 
-- Windows PowerShell 5.1 or later, or PowerShell 7 on Windows.
-- A legally obtained, unmodified, decoded 512 KiB Kickstart 3.2.x ROM.
-- [Capitoline](http://capitoline.twocatsblack.com/), [release 2025.04.05](<http://capitoline.twocatsblack.com/wp-content/uploads/2025/04/Capitoline.Release.2025.04.05.zip>), or a newer compatible release, for Kickstart 3.2.3 support.
-- Optional ROM-compatible additional modules.
+Supported source headers are 47.96 (3.2), 47.102 (3.2.1), 47.111 (3.2.2 / 3.2.2.1) and 47.115 (3.2.3). The personalisation routines additionally check the actual renderer instructions; support for a source header is not proof that every optional patch works on that revision. Real hardware, physical chip programming and the USB-present path still require validation.
 
-No Python, Git or Linux is needed to run the builder.
+## Quick start
 
-## Getting started
+**Requirements:** Windows PowerShell 5.1 or PowerShell 7 on Windows; your own legal, decoded, unmodified 512 KiB Kickstart 3.2.x ROM. Capitoline is installed locally on first run for 1 MiB builds. [7-Zip](https://www.7-zip.org/) is only needed for optional USB preparation. No Python or Linux is needed for normal builds.
 
-Clone the repository into any directory. The script uses the directory containing `Build-CustomROM.ps1` as its workspace, regardless of where you launch it from. No separate `C:\AmigaTools` installation is required.
+Clone or download this repository into any folder:
 
 ```powershell
 git clone https://github.com/m0ivq/AmigaCustomROMBuilder.git
 cd AmigaCustomROMBuilder
+
+.\Build-CustomROM.ps1
 ```
 
-On a fresh clone, run the script once even if you do not have source ROMs in place yet. It installs Capitoline, creates the workspace folders, shows how to prepare a source ROM and exits normally if there is no supported ROM. `-ListOnly` is the exception and never installs Capitoline.
+Run the builder once even if you have no ROM files. It sets up the local workspace and Capitoline, displays source-ROM preparation instructions and exits normally if there is no supported ROM. No separate `C:\AmigaTools` installation is needed.
 
-Put your source ROM(s) in the `ROMs` directory when ready.
+1. Copy your original 512 KiB Kickstart ROM into `ROMs`. For example, extract the correct A1200 ROM from your licensed AmigaOS 3.2.3 update.
+2. Put any ROM-compatible components you want in `CustomROM-Additional`. Leave it empty for the first boot test.
+3. Run the builder again and select a source ROM by number.
+4. Load the new combined 1 MiB ROM from `CustomROM-Output` as the main Kickstart ROM in WinUAE. Leave the separate extended ROM setting empty.
+
+Only complete 512 KiB images with supported headers appear in the menu. Chip halves, combined images and unsupported versions are omitted. The selected original must pass a checksum check. No original ROM or module file is modified.
+
+### Workspace
 
 ```text
-AmigaCustomROMBuilder\
+AmigaCustomROMBuilder/
 ├── Build-CustomROM.ps1
-├── Capitoline\
-├── Downloads\
-├── ROMs\
-├── CustomROM-Additional\
-└── CustomROM-Output\
+├── Prepare-Emu68USB.ps1
+├── Diagnostics/
+├── Capitoline/             # installed locally
+├── Downloads/              # downloaded dependency archives
+├── ROMs/                   # your original ROMs
+├── CustomROM-Additional/   # your additional modules
+└── CustomROM-Output/       # generated images and build logs
 ```
 
-The builder creates the working folders as needed and installs Capitoline into the local `Capitoline` directory. All five local working directories and any Capitoline backups are ignored by Git. Put only ROM-compatible components in `CustomROM-Additional`. Leave it empty for an initial boot test.
+The five local working directories and Capitoline backups are ignored by Git. The script defaults to its own directory, regardless of where you launch it. Use `-Root` for a different workspace.
 
-From the cloned repository:
+## Personalise your Kickstart
+
+### Animated floppy label
 
 ```powershell
-.\Build-CustomROM.ps1
+.\Build-CustomROM.ps1 -DiskLabel "Simon M0IVQ"
 ```
 
-Choose the original Kickstart image by its number in the menu. The numbered list (also shown by `-ListOnly`) includes only complete 512 KiB images with supported Kickstart 3.2.x headers. HI/LO chip halves, combined images and unsupported versions are omitted. The selected source must also pass the checksum check before building. The builder checks the source version and checksum, rebuilds a fresh F8 bank, applies the replacement scan-table patch, and creates the E0 bank containing your additional components.
+The original white floppy label displays up to two automatically wrapped, individually centred lines in dark blue. Each line is at most nine printable ASCII characters. Longer words or text requiring more than two lines are rejected instead of clipped. The label moves with the original floppy animation.
 
-## Optional PiStorm cold-start USB
-
-On a PiStorm32-Lite with a Raspberry Pi 4B running a compatible Emu68 release, an experimental USB-enabled ROM can be prepared with a separate helper:
+### Boot credits
 
 ```powershell
-.\Prepare-Emu68USB.ps1
-.\Build-CustomROM.ps1
+.\Build-CustomROM.ps1 -BootText "With PiStorm USB Drivers"
 ```
 
-The helper requires [7-Zip](https://www.7-zip.org/) and obtains the pinned Emu68 driver stack 2.4.2 and Neptune 6.5-040 archives from their upstream releases if they are not present in `Downloads`. It validates their SHA-256 checksums, extracts the nine ROM-compatible components, and copies only those files into `CustomROM-Additional`. No Python is needed. See [the USB preparation guide](USB-ROM.md) for manual/offline options, prerequisites, space limits and recovery instructions.
+Adds a centred line, separated by a blank line, below the existing Kickstart credits. Use 1–30 printable ASCII characters. The original version, copyright, Boing Ball and floppy animation are retained.
 
-The original USB-only E0 assembly was verified separately; the Windows helper and end-to-end PiStorm cold boot are not yet tested. The nine USB modules nearly fill E0, so do not add the Workbench/Icon libraries or the intentional-halting diagnostic to this build. Keep the normal builder and USB preparation separate.
-
-## Optional extended-bank diagnostic
-
-The [Diagnostics folder](Diagnostics/README.md) contains a ready-to-use resident module that waits for approximately 12 seconds at PAL refresh, displays cyan and magenta stripes and intentionally halts. It verifies that code in the extended E0 bank is executed without requiring Workbench or a boot disk. It is never included automatically; copy it into `CustomROM-Additional` only for testing and remove it before building a normal ROM.
-
-## Optional personalised boot text
+### Both options together
 
 ```powershell
-.\Build-CustomROM.ps1 -BootText "Simon M0IVQ"
+.\Build-CustomROM.ps1 -BootText "With PiStorm USB Drivers" -DiskLabel "Simon M0IVQ"
 ```
 
-Adds a blank line and a centred personal signature underneath the original Kickstart credits. The original Boing Ball, floppy animation, version and copyright remain intact. Text must be 1–30 printable ASCII characters. Omit the option for the normal unmodified boot screen.
+Both patches run on the F8 bank after relocation, use its unused space and recalculate its checksum. The disk label is patched first. The routines check the original renderer instructions and geometry and refuse unsupported layouts or insufficient padding. The extended bank is not affected by personalisation.
 
-The patch runs **after** Capitoline has built and relocated the two banks. It finds the supported `strap` renderer and checks its instruction and geometry signatures, expands both display bitmaps, adds the text in unused F8 space, and recalculates the F8 checksum. It does not consume E0 space or change the original source ROM. Output contains the personalised F8 and combined images; E0 is unchanged.
-
-The equivalent patch has been successfully tested in WinUAE on A1200 Kickstart 3.2 (47.96). The new PowerShell integration and later Kickstart versions (including 3.2.3) still require testing. If the renderer differs or there is insufficient F8 padding, the optional patch fails safely rather than modifying an unknown layout. Re-run without `-BootText` in that case. The repository does not contain the original or patched copyrighted ROMs.
-
-### Personalised 512 KiB ROM only
-
-```powershell
-.\Build-CustomROM.ps1 -NoCustom -BootText "Simon M0IVQ"
-```
-
-Use this mode if you only want the personalised boot screen in a standard-sized Kickstart ROM, for example for emulators or targets such as TheA1200 that use a 512 KiB ROM. Select a source from the same numbered menu or specify `-Rom`. This mode skips Capitoline installation, scan-table changes, and all files in `CustomROM-Additional`. It writes a single unswapped 524,288-byte `*-512K-BootText.rom` file in its own timestamped output folder, with the input record under `Build`. It does not modify the source ROM and does not produce an extended bank or physical chip-pair files. Either `-BootText` or `-DiskLabel` is required in this mode.
-
-The equivalent 512 KiB patch was visually tested in WinUAE with Kickstart 3.2 (47.96). The PowerShell mode and TheA1200 itself have not yet been tested.
-
-## Animated floppy label
+### Standard 512 KiB ROM (no extended bank)
 
 ```powershell
 .\Build-CustomROM.ps1 -NoCustom -DiskLabel "Simon M0IVQ"
-
-# Both personalised lines, with the extended 1 MiB ROM
-.\Build-CustomROM.ps1 -BootText "Custom Kickstart" -DiskLabel "Simon M0IVQ"
+.\Build-CustomROM.ps1 -NoCustom -BootText "Custom Kickstart"
 ```
 
-The `-DiskLabel` option accepts printable ASCII text, automatically wrapped at spaces into at most two lines of nine characters each, centred independently in dark blue on the original white label using graphics.library TextLength to measure the current font's actual pixel widths. A word longer than nine characters or text requiring more than two lines is rejected rather than clipped. The complete text block is centred vertically. The patch draws text into the source bitmap immediately before the sixteen animation frames are composed, so it is intended to move with the animated floppy. It requires no extra bitmap rows and preserves the original boot credits. It uses only the unused F8 tail and recalculates the checksum. The option can be used with or without `-BootText` (the disk label patch runs first), and `-NoCustom` requires either personalisation option.
+`-NoCustom` requires at least one personalisation option. It skips Capitoline, scan-table changes and additional modules and produces a single unswapped 524,288-byte ROM. Useful for 512 KiB-only targets, such as TheA1200 if compatible; that device has not yet been tested.
 
-The final two-line, dynamically centred label has been successfully tested in WinUAE with Kickstart 3.2 (47.96), including use alongside `-BootText`. Later Kickstart revisions and hardware compatibility remain unverified. The patch checks the animation instructions and geometry and refuses an incompatible ROM. No copyrighted ROM file is committed.
+## PiStorm USB support
 
-## Command-line options
+This optional workflow prepares the nine ROM-compatible components for PiStorm32-Lite with a Raspberry Pi 4B and compatible Emu68.
 
 ```powershell
-# List available ROMs without building
-.\Build-CustomROM.ps1 -ListOnly
-
-# Select a specific ROM without the numbered prompt
-.\Build-CustomROM.ps1 -Rom A1200.47.115.rom
-
-# Install from a local copy of the Capitoline ZIP
-.\Build-CustomROM.ps1 -CapitolineZip "C:\Downloads\Capitoline.zip"
-
-# Update an existing Capitoline installation
-.\Build-CustomROM.ps1 -UpdateCapitoline
-
-# Optional alternate root directory
-.\Build-CustomROM.ps1 -Root "D:\AmigaTools"
+.\Prepare-Emu68USB.ps1
+.\Build-CustomROM.ps1 -PatchUSB
 ```
 
-When Capitoline is missing, the script downloads the official April 2025 release (2025.04.05) directly. This version includes the Hyperion 3.2.3 ROM and component definitions. The executable version is still 2.00, so the executable version alone cannot distinguish January 2025 from April 2025. If using the older release, run `-UpdateCapitoline`. The publisher notes that updating the `Capitoline Hashes` directory from the April archive also works. The official download uses plain HTTP. Inspect the archive source before approving installation, and use `-ExpectedSha256` with an independently trusted hash if available. A direct download URL may also be provided using `-CapitolineUrl`. If the download fails, use the local ZIP option. The installer lists any obvious licence notice files in the extracted release and asks you to review the applicable terms before proceeding. Capitoline and its original notices are retained in the local installation.
+You can combine the USB patch with personalisation:
+
+```powershell
+.\Build-CustomROM.ps1 -PatchUSB -BootText "With PiStorm USB Drivers" -DiskLabel "Simon M0IVQ"
+```
+
+The preparation helper downloads the pinned Emu68 driver stack 2.4.2 and Neptune 6.5-040 archives from their upstream releases if they are not already in `Downloads`. It checks their SHA-256 hashes and stages nine components using 7-Zip. It does not build a ROM itself. See the [USB preparation and deployment guide](USB-ROM.md) for offline archives, prerequisites, module list and recovery.
+
+**Why -PatchUSB?** The unpatched USB ROM displayed the Kickstart screen and then went blank purple in WinUAE. Removing only `usbromstart` restored the normal screen. The guarded build also restored the normal screen with all nine modules included.
+
+The patch locates Neptune's relocated cold-start resident and redirects its initialisation pointer to a 66-byte routine in unused E0 space. The routine checks for `devicetree.resource`. If absent, it skips the original startup; if present, it calls the original routine. The other eight modules and original extracted files are unchanged. The E0 checksum is regenerated.
+
+At present, `-PatchUSB` is opt-in and requires exactly the nine prepared modules with no additional files. Keep the diagnostic halt probe and Workbench/Icon libraries out of this USB build; space is tight. The former `-OptionalUSB` name remains a compatibility alias. The hardware-present path must be tested on PiStorm before making the patch automatic. Without the switch, the original Neptune startup is used.
+
+## Diagnostics
+
+### Extended bank execution
+
+The [extended ROM probe](Diagnostics/README.md) shows the normal Kickstart screen, then switches to cyan/magenta stripes after approximately 12 seconds at PAL and deliberately halts. This verifies that code in E0 is actually executed, without a boot disk or Workbench.
+
+```powershell
+Copy-Item .\Diagnostics\ExtendedROMProbe.hunk .\CustomROM-Additional\
+.\Build-CustomROM.ps1
+```
+
+Remove the probe and rebuild before normal use. It is never included automatically.
+
+### USB startup isolation
+
+With the nine USB components staged, these profiles omit modules cumulatively without modifying your files:
+
+| Option | Excluded modules |
+| --- | --- |
+| `-UsbDiagnostic SkipStartup` | usbromstart |
+| `-UsbDiagnostic SkipXhci` | Above plus xhci.device |
+| `-UsbDiagnostic SkipPcie` | Above plus bcmpcie.library |
+| `-UsbDiagnostic NoUSB` | All nine USB modules |
+
+```powershell
+.\Build-CustomROM.ps1 -UsbDiagnostic SkipStartup
+```
+
+Do not combine `-UsbDiagnostic` with `-PatchUSB` or use diagnostic ROMs for normal USB-enabled deployment. See [USB patch diagnostics](Diagnostics/PatchUSB.md) for how the guard works and the remaining tests.
+
+## Command-line reference
+
+| Option | Purpose |
+| --- | --- |
+| `-Rom <filename>` | Select an original ROM by filename in ROMs, or an absolute path |
+| `-ListOnly` | List supported source ROMs without installing Capitoline or building |
+| `-BootText <text>` | Personal signature below the credits |
+| `-DiskLabel <text>` | Personalise the animated floppy label |
+| `-NoCustom` | Personalise a 512 KiB ROM without Capitoline or E0 |
+| `-PatchUSB` | Guard Neptune cold-start according to Emu68 resource availability |
+| `-UsbDiagnostic <profile>` | Omit specified USB components for isolation testing |
+| `-Root <path>` | Use a different workspace |
+| `-CapitolineZip <path>` | Install Capitoline from an existing ZIP |
+| `-CapitolineUrl <url>` | Specify a direct archive URL |
+| `-ExpectedSha256 <hash>` | Check the archive against an independently trusted hash |
+| `-UpdateCapitoline` | Replace an existing installation (retains a backup) |
+
+## Capitoline installation
+
+The default is [Capitoline release 2025.04.05](<http://capitoline.twocatsblack.com/wp-content/uploads/2025/04/Capitoline.Release.2025.04.05.zip>), version 2.00 with Hyperion 3.2.3 ROM and component definitions. The executable version is the same as the preceding January release; update the installation if the newer hashes are missing.
+
+The publisher uses plain HTTP. Verify the source and review the licence notices before approving installation. A local archive or a separately trusted SHA-256 can be supplied:
+
+```powershell
+.\Build-CustomROM.ps1 -CapitolineZip "C:\Downloads\Capitoline.zip"
+.\Build-CustomROM.ps1 -UpdateCapitoline
+```
+
+See [Capitoline's official download page](http://capitoline.twocatsblack.com/index.php/download/) and [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## ROM layout and output
 
-Each successful build creates a uniquely timestamped folder under `CustomROM-Output`, containing the three ready-to-use ROM files. A `Build` subfolder contains intermediate bank images, the CLI script, input record and logs. Earlier builds are not overwritten.
+Every successful build has a unique timestamped folder in `CustomROM-Output`. Earlier builds are retained. For a normal 1 MiB build:
 
-For example:
-
-```text
-CustomROM-Output/
-└── A1200.47.115-1MB-build-20261226-183000-000/
-    ├── A1200.47.115-1MB.rom
-    ├── A1200.47.115-1MB.F8.rom
-    ├── A1200.47.115-1MB.E0.rom
-    └── Build/
-        ├── Capitoline.txt
-        ├── Capitoline.log
-        ├── Capitoline.stderr.log
-        ├── Inputs.txt
-        └── (intermediate bank images)
-```
-
-Output files:
-
-| Output | Size | Purpose |
+| Output file | Size | Purpose |
 | --- | --- | --- |
-| `*.F8.rom` | 512 KiB | Boot bank at `$F80000` |
-| `*.E0.rom` | 512 KiB | Extended bank at `$E00000` |
-| `*.rom` | 1 MiB | Combined E0 + F8 ROM in unswapped WinUAE byte order |
+| `*.rom` | 1 MiB | Combined E0 then F8, unswapped WinUAE format |
+| `*.F8.rom` | 512 KiB | Boot bank at $F80000 |
+| `*.E0.rom` | 512 KiB | Extended bank at $E00000 |
 
-The combined ROM places E0 at file offset `0x00000` and F8 at file offset `0x80000`, matching WinUAE's [ROM loader](https://github.com/tonioni/WinUAE/blob/master/memory.cpp) for unrecognised 1 MiB images. The two split bank images remain unchanged. These are bank images, not the high/low interleaved files for programming physical A1200 ROM chips. PiStorm/Emu68 compatibility still requires validation. The builder also retains the generated Capitoline CLI commands, build logs and input record.
+E0 occupies file offset `0x00000` and F8 occupies `0x80000` in the combined ROM, as expected by [WinUAE's ROM loader](https://github.com/tonioni/WinUAE/blob/master/memory.cpp). Split files are separate **banks**, not high/low interleaved physical A1200 chip-programming images. The published bank files match the combined image, including optional patches.
 
-The scan-table routine is intended for Kickstart 3.2.x (47.96, 47.102, 47.111 and 47.115). Other ROM layouts require different patches. Capitoline must recognize the source and its module relocation data.
+A `Build/` subfolder retains the original Capitoline intermediate bank files, `Capitoline.txt`, logs and `Inputs.txt` recording the inputs and selected patch modes. Patched USB builds have `-PatchUSB` in their names; diagnostic builds have `-USB-<profile>`. A `-NoCustom` build writes only the personalised 512 KiB image and input record.
+
+Internally, the builder relocates exec and the 3.2 scan table into F8, copies the original ENDSKIP exclusion, redirects the scan-table pointer, adds the remaining boot modules and builds E0 with its own header and the extra modules. Both banks must pass their checksum checks before output. Source ROM and component definitions must be known to Capitoline.
 
 ## Credits and distribution
 
-Uses Capitoline's documented extended-ROM build approach, with the scan-table method described in the [Capitoline-related technical notes](https://github.com/pulchart/amigaos-kickstart-builder/blob/master/docs/kickstart-scantable.md).
+This independent project uses [Capitoline](http://capitoline.twocatsblack.com/) by Mikeywikey, following its documented extended-ROM technique and the [scan-table technical notes](https://github.com/pulchart/amigaos-kickstart-builder/blob/master/docs/kickstart-scantable.md). The optional USB workflow uses upstream Emu68 drivers and Neptune by rondoval and contributors.
 
-No Kickstart ROMs, Workbench libraries, third-party modules or Capitoline executables are distributed in this repository. Users must supply their own legally obtained source files. Do not commit copyrighted ROMs or generated ROM images.
-
-See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency attribution, licence review status and redistribution boundaries. A licence for the builder's own source code has not yet been selected.
+No Kickstart ROMs, Workbench libraries, third-party module binaries or Capitoline executables are distributed here. Use your own legally obtained source material; do not commit generated copyrighted ROMs. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for dependency attribution and licence review status. A licence for the builder source has not yet been selected.

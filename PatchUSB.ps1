@@ -1,4 +1,4 @@
-# Experimental E0 guard for Neptune 6.5 ROM startup (plain coldstart resident).
+# E0 guard for Neptune 6.5 ROM startup (plain coldstart resident).
 # No upstream code, Kickstart images or proprietary modules are included.
 # Run only on a freshly built, checksummed E0 bank with the nine pinned USB modules.
 function Read-UsbLong([byte[]]$Bank, [int]$Offset) {
@@ -13,9 +13,9 @@ function Write-UsbLong([byte[]]$Bank, [int]$Offset, [uint64]$Value) {
     }
 }
 
-function Set-OptionalUsbStartup([byte[]]$Bank) {
+function Set-PatchedUsbStartup([byte[]]$Bank) {
     if ($Bank.Length -ne 524288 -or -not (Test-KickChecksum $Bank)) {
-        throw 'OptionalUSB requires a valid 512 KiB E0 bank.'
+        throw 'PatchUSB requires a valid 512 KiB E0 bank.'
     }
     $base = 0xE00000
     $footer = 0x7FFE8
@@ -27,7 +27,7 @@ function Set-OptionalUsbStartup([byte[]]$Bank) {
         if ((Read-UsbLong $Bank ($i+2)) -ne ($base+$i)) { continue }
         $end = [int64](Read-UsbLong $Bank ($i+6)) - $base
         if ($end -le $i -or $end -gt $stub) {
-            throw 'OptionalUSB: invalid EndSkip or a resident overlaps the reserved tail.'
+            throw 'PatchUSB: invalid EndSkip or a resident overlaps the reserved tail.'
         }
         $name = [int64](Read-UsbLong $Bank ($i+14)) - $base
         if ($name -lt 0 -or $name + $nameBytes.Length -gt $footer) { continue }
@@ -37,21 +37,21 @@ function Set-OptionalUsbStartup([byte[]]$Bank) {
         }
         if ($match) { $tags += [pscustomobject]@{ Offset = $i; End = $end } }
     }
-    if ($tags.Count -ne 1) { throw 'OptionalUSB: expected exactly one Neptune ROM Init resident.' }
+    if ($tags.Count -ne 1) { throw 'PatchUSB: expected exactly one Neptune ROM Init resident.' }
     $tag = $tags[0].Offset
     # Match Neptune 6.5's plain RTF_COLDSTART, version 6, NT_TASK, priority -46.
     # Never redirect an AUTOINIT table or arbitrary library init routine.
     if ($Bank[$tag+10] -ne 1 -or $Bank[$tag+11] -ne 6 -or
         $Bank[$tag+12] -ne 1 -or $Bank[$tag+13] -ne 210) {
-        throw 'OptionalUSB: unexpected Neptune resident flags/version/type/priority.'
+        throw 'PatchUSB: unexpected Neptune resident flags/version/type/priority.'
     }
     [uint64]$original = Read-UsbLong $Bank ($tag+22)
     if ($original -lt $base+16 -or $original -ge $base+$tags[0].End -or
         ($original -band 1) -ne 0) {
-        throw 'OptionalUSB: original RT_INIT is not a valid E0 code address.'
+        throw 'PatchUSB: original RT_INIT is not a valid E0 code address.'
     }
     for ($i = $stub; $i -lt $footer; $i++) {
-        if ($Bank[$i] -ne 255) { throw 'OptionalUSB: tail is not unused FF padding.' }
+        if ($Bank[$i] -ne 255) { throw 'PatchUSB: tail is not unused FF padding.' }
     }
 
     # 68000-compatible wrapper, 46 code bytes plus 20-byte resource string.
@@ -72,7 +72,7 @@ function Set-OptionalUsbStartup([byte[]]$Bank) {
         $code[$i] = [Convert]::ToByte($hex.Substring(2*$i,2),16)
     }
     [byte[]]$resource = [Text.Encoding]::ASCII.GetBytes("devicetree.resource" + [char]0)
-    if ($code.Length -ne 46 -or $resource.Length -ne 20) { throw 'OptionalUSB: internal stub length error.' }
+    if ($code.Length -ne 46 -or $resource.Length -ne 20) { throw 'PatchUSB: internal stub length error.' }
     [byte[]]$result = $Bank.Clone()
     [Array]::Copy($code,0,$result,$stub,$code.Length)
     [Array]::Copy($resource,0,$result,($stub+$code.Length),$resource.Length)
@@ -86,7 +86,7 @@ function Set-OptionalUsbStartup([byte[]]$Bank) {
         if ($sum -gt 4294967295) { $sum -= 4294967295 }
     }
     Write-UsbLong $result $footer (4294967295-$sum)
-    if (-not (Test-KickChecksum $result)) { throw 'OptionalUSB: regenerated checksum failed.' }
-    Write-Host ('OptionalUSB: Neptune RT_INIT 0x{0:X8} -> 0x{1:X8}; E0 checksum verified.' -f $original, ($base+$stub))
+    if (-not (Test-KickChecksum $result)) { throw 'PatchUSB: regenerated checksum failed.' }
+    Write-Host ('PatchUSB: Neptune RT_INIT 0x{0:X8} -> 0x{1:X8}; E0 checksum verified.' -f $original, ($base+$stub))
     return ,$result
 }
